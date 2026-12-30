@@ -13,10 +13,14 @@ the toolkit in the cloud.
 
 ## Setup
 
-1. Install Rust 1.91 or newer with rustup.
-2. Install the tools CI uses: `cargo install --locked cargo-nextest cocogitto`
-   and `cargo install --locked --features cli cargo-about`.
-3. Clone the repository and run `cog install-hook commit-msg` once in it.
+1. Install [rustup](https://rustup.rs) and clone the repository. In the
+   clone, rustup installs and runs the Rust version that
+   `rust-toolchain.toml` names, as CI does.
+2. Install the tools CI uses with `cargo install --locked <crate>@<version>`:
+   `cargo-nextest`, `cocogitto` and `cargo-about`, the last with
+   `--features cli`. The `setup-*` actions in `.github/actions/` name the
+   versions.
+3. Run `cog install-hook commit-msg` once in the clone.
 
 The hook checks each local commit message. It lives in `.git/hooks`, so
 every clone installs it once.
@@ -46,17 +50,17 @@ plugin checks as tests of xtask. `cargo xtask golden-check`,
 `check-no-ort`, `check-fuzz-lock` and `check-plugins` run each of them
 alone.
 
-The book check needs mdBook, its KaTeX preprocessor and lychee:
+The book check needs mdBook, its KaTeX preprocessor and lychee. The `docs`
+job of `.github/workflows/ci.yml` names the versions of `mdbook` and
+`mdbook-katex`, and `.github/actions/setup-lychee` that of `lychee`:
 
 ```sh
-cargo install --locked mdbook@0.5.4 mdbook-katex@0.10.0 lychee
 mdbook build docs
 cargo doc --no-deps
 cp -R target/doc docs/book/api
 lychee --offline --no-progress --include-fragments --exclude-path docs/book/api --exclude-path docs/book/404.html docs/book
 cargo xtask check-architecture
 cargo xtask check-credits
-cargo xtask check-rust-version
 ```
 
 The `commits` check verifies the title with `cog verify` and then runs

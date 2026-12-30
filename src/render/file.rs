@@ -81,8 +81,7 @@ impl RenderReport {
         let from = self
             .plugin
             .as_ref()
-            .map(|path| format!(" from {}", path.display()))
-            .unwrap_or_default();
+            .map_or_default(|path| format!(" from {}", path.display()));
         let record = &self.record;
         let tail = if record.tail_capped {
             format!(

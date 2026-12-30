@@ -3,7 +3,6 @@ name = "sound-to-patch-host"
 description = "The plug-in host process of sound-to-patch: loads a VST3 plug-in headless and renders notes."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
@@ -12,8 +11,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["std"] }
-serde_json = { version = "1.0.154", features = ["float_roundtrip", "preserve_order"] }
+base64 = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
 sound-to-patch-core = { path = "../core" }
 
 # Plug-ins render on macOS only, the one shipped target.
