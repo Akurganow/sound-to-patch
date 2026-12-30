@@ -2109,7 +2109,7 @@ dependencies = [
 
 [[package]]
 name = "sound-to-patch"
-version = "0.32.2"
+version = "0.33.0"
 dependencies = [
  "approx",
  "base64",
@@ -2141,7 +2141,7 @@ dependencies = [
 
 [[package]]
 name = "sound-to-patch-core"
-version = "0.32.2"
+version = "0.33.0"
 dependencies = [
  "approx",
  "clap",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "sound-to-patch-host"
-version = "0.32.2"
+version = "0.33.0"
 dependencies = [
  "base64",
  "rustix",
@@ -2944,7 +2944,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.32.2"
+version = "0.33.0"
 dependencies = [
  "clap",
  "clap_complete",
