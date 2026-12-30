@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.33.0](https://github.com/Akurganow/sound-to-patch/compare/7eb1cd50cb401b532a838acef475842afb567a5b..v0.33.0) - 2026-12-30
+#### Features
+- (**preset**) read the container of a .SerumPreset file (#389) - ([305570b](https://github.com/Akurganow/sound-to-patch/commit/305570b4a2d5cc889d76a98d986cb0c50bd5feab)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.6
+
+- - -
+
 ## [v0.32.2](https://github.com/Akurganow/sound-to-patch/compare/03982896c2e899992a099284a1fe1f6c1c403459..v0.32.2) - 2026-11-12
 #### Bug Fixes
 - (**units**) read every unit string and millisecond value the same way (#345) - ([4693721](https://github.com/Akurganow/sound-to-patch/commit/469372121b18bbfa65fbf4f41d02d7effdf0ca1e)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
