@@ -302,8 +302,7 @@ pub fn silence_reasons(state: &PresetState) -> Vec<String> {
     match state.synth() {
         Synth::Vital => saved_preset(state.bytes())
             .and_then(|root| root.get("settings").and_then(Value::as_object).cloned())
-            .map(|settings| vital_silence_reasons(&settings))
-            .unwrap_or_default(),
+            .map_or_default(|settings| vital_silence_reasons(&settings)),
         Synth::Serum2 => Vec::new(),
     }
 }

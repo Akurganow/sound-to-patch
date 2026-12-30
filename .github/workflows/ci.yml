@@ -57,8 +57,8 @@ jobs:
       # for x86_64.
       - run: rustup target add x86_64-apple-darwin
       - run: cargo clippy -p sound-to-patch-host --all-targets --target x86_64-apple-darwin -- -D warnings
-      # Checks the fuzz targets on stable. Running them needs the nightly
-      # pinned in fuzz/rust-toolchain.toml.
+      # Checks the fuzz targets on the Rust version of the workspace. Running
+      # them needs the nightly pinned in fuzz/rust-toolchain.toml.
       - run: cargo clippy --manifest-path fuzz/Cargo.toml --all-targets -- -D warnings
 
   test:
@@ -70,9 +70,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache: "true"
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with:
-          tool: cargo-nextest@0.9.149
+      - uses: ./.github/actions/setup-nextest
       - run: cargo nextest run --workspace --profile ci
         # A changed snapshot fails the run instead of being written.
         env:
@@ -94,9 +92,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache: "true"
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with:
-          tool: cargo-nextest@0.9.149
+      - uses: ./.github/actions/setup-nextest
       - run: cargo nextest run --workspace --profile ci
         # A changed snapshot fails the run instead of being written.
         env:
@@ -115,10 +111,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-nextest
       - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with:
-          tool: cargo-nextest@0.9.149,uv@0.12.17
-      - run: uv venv --python 3.12.14 "$RUNNER_TEMP/vita"
+          tool: uv@0.12.17
+      - run: uv venv --python "$(cat tools/vita/.python-version)" "$RUNNER_TEMP/vita"
       - run: uv pip install --python "$RUNNER_TEMP/vita/bin/python" --require-hashes -r tools/vita/requirements.txt
       - run: cargo nextest run --test it --profile ci --run-ignored only -E 'test(/open_engine/)'
         env:
@@ -138,9 +135,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache: "true"
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with:
-          tool: cargo-nextest@0.9.149
+      - uses: ./.github/actions/setup-nextest
       - run: cargo nextest run --release --test it --profile ci --run-ignored only -E 'test(pitch_fixtures_are_current)'
 
   # The Vital registry is generated from the Vital source at the commit
@@ -190,9 +185,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with:
-          tool: cargo-about@0.9.2
+      - uses: ./.github/actions/setup-cargo-about
       # The two shipped binaries link the library and the host, which share
       # only the core crate, so the scan covers the workspace. It adds a
       # notice for the three crates that only xtask uses: clap_complete,
@@ -202,7 +195,7 @@ jobs:
         run: grep -q '>vst3-host ' THIRD-PARTY-LICENSES.html
 
   # Builds the book with the API docs under /api/, checks internal links,
-  # the code map, the credits and the Rust version named in the docs.
+  # the code map and the credits.
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -221,7 +214,6 @@ jobs:
       - run: cargo install --locked mdbook-katex@0.10.0
       - run: cargo xtask check-architecture
       - run: cargo xtask check-credits
-      - run: cargo xtask check-rust-version
       - run: mdbook build docs
       - run: cargo doc --no-deps
       - run: cp -R target/doc docs/book/api

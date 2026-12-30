@@ -116,8 +116,6 @@ enum Task {
     /// Check the agent plugins: manifests, the marketplace, skill sizes and
     /// frontmatter, reference files, banned phrases and probes.
     CheckPlugins,
-    /// Check that the docs name the manifest's `rust-version`.
-    CheckRustVersion,
     /// Check a pull request description and title, read from the `PR_BODY`
     /// and `PR_TITLE` variables.
     CheckPrBody,
@@ -234,7 +232,6 @@ fn main() -> ExitCode {
         Task::CheckCredits => credits::check(root()),
         Task::CheckPlugins => plugins::check(root()),
         Task::WordRanks { data } => ranks::run(root(), &data),
-        Task::CheckRustVersion => version::check_rust_version(root()),
         Task::CheckPrBody => std::env::var("PR_BODY")
             .map_err(|_| "set PR_BODY to the pull request description".into())
             .and_then(|body| {
