@@ -8,6 +8,7 @@
   "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
   "labels": ["kind:chore"],
   "schedule": ["* * * * 1"],
+  "updateNotScheduled": false,
   "minimumReleaseAge": "7 days",
   "fetchChangeLogs": "off",
   "vulnerabilityAlerts": {
@@ -52,7 +53,7 @@
       "enabled": false
     },
     {
-      "description": "The golden numbers store a hash of these files, and the open Vital engine needs its Python. Only a vulnerability alert moves them.",
+      "description": "The golden numbers store a hash of these files, and the open Vital engine needs its Python. Only a vulnerability alert moves them. Its pull request then needs the pin in `requirements.in` and a run of `cargo xtask golden`.",
       "matchFileNames": ["xtask/golden/**", "tools/vita/**"],
       "enabled": false
     }

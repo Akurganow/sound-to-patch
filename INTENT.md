@@ -434,9 +434,10 @@ checks whether the agent read it.
 - Exception: when a dependency pins another crate exactly, we do not add
   that crate ourselves.
 - Dev-dependencies follow the same rules.
-- GitHub Actions are pinned by commit SHA. Renovate keeps the versions
-  current by the rules in `renovate.json`. Dependabot only reports
-  vulnerabilities, and Renovate reads its alerts.
+- GitHub Actions are pinned by commit SHA. Renovate raises the versions by
+  the rules in `renovate.json`. It does not see `cog`, `lychee`,
+  `mdbook-katex` and `cargo-fuzz`, which are raised by hand. Dependabot only
+  reports vulnerabilities, and Renovate reads its alerts.
 
 ## Maintenance
 
