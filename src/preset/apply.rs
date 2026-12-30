@@ -331,7 +331,7 @@ fn apply_route(
             destination: destination.to_owned(),
             amount,
             polarity,
-            extras: existing.map(|have| have.extras).unwrap_or_default(),
+            extras: existing.map_or_default(|have| have.extras),
         },
     )
     .map(Some)

@@ -1,8 +1,9 @@
 name: Set up Rust
 description: >
-  Installs the latest stable toolchain with rustfmt and clippy. The hosted
-  runners ship rustup, so no third-party action is needed for that. With
-  `cache: "true"` it also restores the dependency build cache.
+  Installs the Rust version and the components that rust-toolchain.toml
+  names. The hosted runners ship rustup, so no third-party action is needed
+  for that. With `cache: "true"` it also restores the dependency build
+  cache.
 inputs:
   cache:
     description: >
@@ -25,11 +26,10 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install stable Rust
+    - name: Install Rust
       shell: bash
       run: |
-        rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
-        rustup default stable
+        rustup toolchain install --no-self-update
         rustc --version
     - name: Restore the build cache
       if: inputs.cache == 'true'

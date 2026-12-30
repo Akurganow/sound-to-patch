@@ -1,8 +1,9 @@
 # Sound to Patch
 
 Turn an audio stem into a synth starting point, a preset and the notes, or
-turn a written description of a sound into a preset. Vital and Serum 2 are
-the target synths, and Vital comes first.
+turn a written description of a sound into a preset. Serum 2 and Vital are
+the target synths. Serum 2 leads the work ahead; the commands so far read and
+write Vital files.
 
 The project is at an early release. `sound-to-patch analyze` reads a stem
 and writes a report of its tempo, notes, level, spectrum, band edge,
@@ -15,7 +16,8 @@ the text path arrive in later releases.
 
 ## Build
 
-Building needs Rust 1.91 or newer.
+Building needs [rustup](https://rustup.rs). It installs the Rust version that
+`rust-toolchain.toml` names.
 
 ```sh
 git clone https://github.com/Akurganow/sound-to-patch.git

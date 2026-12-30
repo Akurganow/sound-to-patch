@@ -3,7 +3,7 @@
 ## Purpose
 
 sound-to-patch gives a producer a starting point in a synth for one sound.
-Two synths are equal targets: Vital and Serum 2. On the audio path a stem
+Two synths are targets: Serum 2, which leads, and Vital. On the audio path a stem
 and its BPM become notes, a preset and an explanation. On the text path a
 written description becomes a preset and an explanation. This file is the
 map for finding the code that does a thing.
@@ -65,8 +65,8 @@ never in the synth-neutral part.
 layout, the effect set, the LFO kinds, the glide and velocity rules and the
 bend range. A `Synth` enum picks the adapter from `--synth vital|serum2`;
 without the flag, a preset's extension or Vital. One contract test suite
-runs once per synth in `Synth::READY`. Vital is built first, and Serum 2
-joins `READY` when its adapter lands.
+runs once per synth in `Synth::READY`. It holds Vital so far, and Serum 2
+joins when its adapter is complete.
 
 ## Code map
 
@@ -137,7 +137,8 @@ joins `READY` when its adapter lands.
   adapter: the JSON codec, the registry built from `registry.json`, the
   built-in template, the writers of routes, wavetables and LFO shapes, the
   capabilities, the laws that span controls and the layer map of its
-  controls.
+  controls. `serum2` is the Serum 2 adapter, so far the reader that takes
+  a `.SerumPreset` file apart.
 - `render`: rendering a preset and its notes to audio. `recipe` holds the
   versioned render recipe and the tail rule that sets the clip length,
   `fake` a seeded additive synth that stands in for a plug-in in tests,

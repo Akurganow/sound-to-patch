@@ -549,7 +549,7 @@ impl SpreadRow {
             tolerance,
             floor,
             held_out_within,
-            adjacent_ratio: (typical > 0.0).then(|| adjacent / typical),
+            adjacent_ratio: (typical > 0.0).then_some(adjacent / typical),
             lag1_autocorrelation: values.and_then(lag1_autocorrelation),
         })
     }
@@ -622,7 +622,7 @@ pub fn lag1_autocorrelation(values: &[f64]) -> Option<f64> {
     let deviation: Vec<f64> = steps.iter().map(|step| step - mean).collect();
     let variance: f64 = deviation.iter().map(|d| d * d).sum();
     let lagged: f64 = deviation.windows(2).map(|pair| pair[0] * pair[1]).sum();
-    (variance > 0.0 && variance.is_finite()).then(|| lagged / variance)
+    (variance > 0.0 && variance.is_finite()).then_some(lagged / variance)
 }
 
 /// The spread rows of the clip outputs, one per [`ClipOutput`].

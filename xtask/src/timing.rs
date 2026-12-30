@@ -17,8 +17,7 @@ pub(crate) fn run(preset: &Path, plugin: &Plugin, runs: NonZeroUsize, out: &Path
     for row in &table.rows {
         let workers = row
             .workers
-            .map(|workers| format!(", {workers} workers"))
-            .unwrap_or_default();
+            .map_or_default(|workers| format!(", {workers} workers"));
         println!(
             "{:?}{workers}: median {:.4}, p95 {:.4}",
             row.kind, row.median, row.p95

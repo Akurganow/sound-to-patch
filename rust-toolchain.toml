@@ -1,0 +1,7 @@
+# The one record of the Rust version. rustup reads it for every `cargo` run
+# in the repository, and CI installs the same file. The fuzz targets run on
+# the nightly of `fuzz/rust-toolchain.toml`.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

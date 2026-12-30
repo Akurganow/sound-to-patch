@@ -3,7 +3,6 @@ name = "sound-to-patch"
 description = "Turn an audio stem or a written sound description into a starting point in Vital or Serum 2."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 documentation = "https://akurganow.github.io/sound-to-patch/api/sound_to_patch/"
@@ -13,32 +12,33 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["std"] }
+base64 = { workspace = true, features = ["std"] }
 basic-pitch-rs = { version = "=0.1.0", default-features = false, features = ["tract", "bundled-model", "serde"] }
 biquad = "0.6.0"
-clap = { version = "4.6.7", features = ["derive"] }
+clap = { workspace = true, features = ["derive"] }
 colorous = "1.0.16"
 font8x8 = "0.3.1"
 midly = { version = "0.5.3", default-features = false, features = ["std"] }
 png = "0.18.1"
-realfft = "3.5.0"
+realfft.workspace = true
 rubato = "=5.0.1"
 rustfft = "6.4.1"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["float_roundtrip", "preserve_order"] }
-sha2 = "0.11.1"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+sha2.workspace = true
 sound-to-patch-core = { path = "core", features = ["clap"] }
 symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "aiff"] }
-tempfile = "3.27.0"
+tempfile.workspace = true
+zstd = { version = "0.14.6", default-features = false }
 
 [dev-dependencies]
-approx = "0.5.1"
+approx.workspace = true
 chordparser = "4.0.4"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 hound = "3.5.1"
 insta = "1.49.0"
 jsonschema = { version = "0.60.2", default-features = false }
-proptest = "1.12.0"
+proptest.workspace = true
 trycmd = "1.2.1"
 
 [[bench]]
@@ -50,15 +50,23 @@ members = ["core", "host", "xtask"]
 
 [workspace.package]
 # `cargo xtask set-version` rewrites this line in the version commit.
-version = "0.32.2"
+version = "0.33.0"
 edition = "2024"
-# Set for the transcription crates of a later release, which need 1.91.
-# Never below the highest MSRV among the dependencies, dev-dependencies
-# included.
-rust-version = "1.91"
 license = "MIT"
 repository = "https://github.com/Akurganow/sound-to-patch"
 publish = false
+
+# The version of each crate that more than one member uses.
+[workspace.dependencies]
+approx = "0.5.1"
+base64 = { version = "0.23.1", default-features = false }
+clap = "4.6.7"
+proptest = "1.12.0"
+realfft = "3.5.0"
+serde = "1.0.229"
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+tempfile = "3.27.0"
 
 # Tests run FFTs of 100 000 points and more. Optimised dependencies keep a
 # debug test run fast.

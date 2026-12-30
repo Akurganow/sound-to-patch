@@ -10,6 +10,11 @@ Facts learned while working on this repository.
   ruleset blocks a merge while any review thread is open.
 - `gh pr merge --match-head-commit` needs the full 40-character SHA.
 - CI jobs can wait in the runner queue for hours.
+- Each version number has one record, except the action SHAs, which GitHub
+  cannot share between workflows. Every other place reads that file, or
+  names the file and not the number. `rust-toolchain.toml` holds the Rust
+  version for local builds and CI, and plain `cargo` picks it up. A new Rust
+  version comes in a pull request of its own.
 - A debug build runs the f0 track at about half a second per second of
   audio, and a release build about 25 times faster. Use a release build
   for real stems and large signal sets.

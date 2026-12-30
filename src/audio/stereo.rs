@@ -225,7 +225,7 @@ fn frame_phase(cross: &[Complex64], f0: f64, bin_hz: f64, nyquist: f64, band: Ba
         weighted += weight * peak.arg().abs().to_degrees();
         total += weight;
     }
-    (total > 0.0).then(|| weighted / total)
+    (total > 0.0).then_some(weighted / total)
 }
 
 fn mean_phase(values: &[f64]) -> Option<Degrees> {
