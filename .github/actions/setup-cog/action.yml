@@ -1,6 +1,6 @@
 name: Set up cocogitto
 description: >
-  Installs cog 7.0.0 from its release and checks the archive against the
+  Installs cog from its release and checks the archive against the
   SHA-256 that GitHub records for the asset.
 runs:
   using: composite

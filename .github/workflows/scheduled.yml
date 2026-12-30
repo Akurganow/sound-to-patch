@@ -22,9 +22,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - run: rustup component add llvm-tools-preview
+      - uses: ./.github/actions/setup-nextest
       - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with:
-          tool: cargo-nextest@0.9.149,cargo-llvm-cov@0.9.1
+          tool: cargo-llvm-cov@0.9.1
       - run: cargo llvm-cov nextest --workspace --profile ci --no-report
       - run: cargo llvm-cov report --html --output-dir target/coverage
       - run: cargo llvm-cov report --summary-only

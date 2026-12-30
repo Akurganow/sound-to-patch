@@ -126,7 +126,7 @@ would report skipped jobs, which hide earlier failures.
 The build cache of the dependencies comes from `Swatinem/rust-cache`,
 through `.github/actions/setup-rust`. A key holds the job, the lockfiles
 and manifests, the compiler version and a hash of the `CARGO*`, `RUST*` and
-`CC*` environment variables, so a new stable release starts a fresh cache
+`CC*` environment variables, so a new Rust version starts a fresh cache
 and the `env:` of `ci.yml` and `commits.yml` must stay equal. Only a run on `main` saves a cache. A pull request restores
 the newest cache of `main` and compiles its own crates on top; it saves
 nothing, so branches cannot fill the repository quota. The `docs`
@@ -222,7 +222,7 @@ ours depends on it. They need `VITA_PYTHON`, a Python with the packages of
 repository:
 
 ```sh
-uv venv --python 3.12.14 /tmp/vita-env
+uv venv --python "$(cat tools/vita/.python-version)" /tmp/vita-env
 uv pip install --python /tmp/vita-env/bin/python --require-hashes -r tools/vita/requirements.txt
 VITA_PYTHON=/tmp/vita-env/bin/python cargo nextest run --test it --run-ignored only -E 'test(/open_engine/)'
 ```
@@ -507,17 +507,19 @@ keeps the comparison as recorded on all five outputs for information.
 ## Fuzzing
 
 The fuzz targets live in `fuzz/`, a workspace of its own pinned to a dated
-nightly in `fuzz/rust-toolchain.toml`. CI lints them on stable, and a
-scheduled job runs each one for five minutes. A failed scheduled run opens
-an issue titled "The weekly scheduled run failed", or comments on the open
-one, so the failure reaches the repository's watchers without a visit to
-the Actions page. Run one target locally from the repository root, seeded
-from the fixtures:
+nightly in `fuzz/rust-toolchain.toml`. CI lints them on the Rust
+version of the workspace, and a scheduled job runs each one for five
+minutes. A failed scheduled run opens an issue titled "The weekly scheduled
+run failed", or comments on the open one, so the failure reaches the
+repository's watchers without a visit to the Actions page. Run one target
+locally from the repository root, seeded from the fixtures. It needs the
+`cargo-fuzz` version that `.github/workflows/scheduled.yml` installs:
 
 ```sh
 mkdir -p fuzz/corpus/vital_read
 cp tests/fixtures/vital/*.vital fuzz/corpus/vital_read/
-RUSTFLAGS=-Cllvm-args=-asan-globals=0 cargo +nightly-2026-10-20 fuzz run vital_read -- -max_total_time=600
+cd fuzz
+RUSTFLAGS=-Cllvm-args=-asan-globals=0 cargo fuzz run --fuzz-dir . vital_read -- -max_total_time=600
 ```
 
 `RUSTFLAGS` turns off the AddressSanitizer checks of globals; stack and
@@ -555,7 +557,7 @@ unit test with the input bytes inline, next to the code it broke.
   regenerate the lock from the repository root:
 
   ```bash
-  uv pip compile xtask/golden/requirements.in --generate-hashes --python-version 3.14.7 --output-file xtask/golden/requirements.txt
+  uv pip compile xtask/golden/requirements.in --generate-hashes --python-version "$(cat xtask/golden/.python-version)" --output-file xtask/golden/requirements.txt
   ```
 
   Add `--upgrade` to move every package to its latest release. The command

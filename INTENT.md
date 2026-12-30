@@ -433,12 +433,10 @@ checks whether the agent read it.
   `plughost`) get an exact pin (`=x.y.z`).
 - Exception: when a dependency pins another crate exactly, we do not add
   that crate ourselves.
-- Dev-dependencies follow the same rules and raise `rust-version` like any
-  other dependency. Installed tools (nextest, cargo-fuzz and the like) do
-  not.
+- Dev-dependencies follow the same rules.
 - GitHub Actions are pinned by commit SHA. Dependabot alerts and security
-  updates are on, and a Dependabot entry for `github-actions` keeps the
-  pins current.
+  updates are on, and the Dependabot entries for `github-actions` and
+  `rust-toolchain` keep the pins current.
 - Open question: when to enable Renovate. Not at the start, only once the
   project is mature enough.
 
@@ -705,8 +703,9 @@ The first stage after the research is a decomposition into epics.
 - Agent-written changes follow `CONTRIBUTING.md`: the pull request says an
   agent wrote it and shows the verification commands with their output.
   The owner reviews every such pull request before merge.
-- Rust, edition 2024, MIT license. `rust-version` is the highest MSRV among
-  the dependencies, dev-dependencies included (1.91 now).
+- Rust, edition 2024, MIT license. Each version number has one record,
+  except the action SHAs. `rust-toolchain.toml` holds the Rust version for
+  local builds and CI.
 - The repository is public.
 - Conventional Commits. A `commit-msg` hook from `cog install-hook` checks
   local commits. CI checks the pull request title, because squash merge

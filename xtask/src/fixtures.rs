@@ -216,8 +216,7 @@ pub(crate) fn check_folder(folder: &Path) -> crate::Result<()> {
             let mut chars = top.chars();
             let first = chars
                 .next()
-                .map(|c| c.to_uppercase().to_string())
-                .unwrap_or_default();
+                .map_or_default(|c| c.to_uppercase().to_string());
             let heading = format!("## {first}{} fixtures", chars.as_str());
             if !provenance.lines().any(|line| line == heading) {
                 problems.push(format!("{name} has no licence section {heading:?}"));
