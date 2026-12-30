@@ -15,7 +15,8 @@ the text path arrive in later releases.
 
 ## Build
 
-Building needs Rust 1.91 or newer.
+Building needs [rustup](https://rustup.rs). It installs the Rust version that
+`rust-toolchain.toml` names.
 
 ```sh
 git clone https://github.com/Akurganow/sound-to-patch.git

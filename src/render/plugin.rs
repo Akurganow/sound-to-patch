@@ -315,8 +315,7 @@ fn cut(text: &str) -> &str {
 fn quote(tail: &Tail) -> String {
     let lines = tail
         .lock()
-        .map(|lines| lines.iter().cloned().collect::<Vec<_>>().join(" | "))
-        .unwrap_or_default();
+        .map_or_default(|lines| lines.iter().cloned().collect::<Vec<_>>().join(" | "));
     if lines.is_empty() {
         "none".to_owned()
     } else {

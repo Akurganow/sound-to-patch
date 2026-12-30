@@ -312,8 +312,7 @@ fn ask_within(
     while !(stdout.1.is_finished() && stderr.1.is_finished()) && Instant::now() < readers {
         thread::sleep(Duration::from_millis(5));
     }
-    let take =
-        |buffer: &Mutex<Vec<u8>>| buffer.lock().map(|bytes| bytes.clone()).unwrap_or_default();
+    let take = |buffer: &Mutex<Vec<u8>>| buffer.lock().map_or_default(|bytes| bytes.clone());
     let stdout = take(&stdout.0);
     let stderr = take(&stderr.0);
     let stderr = String::from_utf8_lossy(&stderr);
