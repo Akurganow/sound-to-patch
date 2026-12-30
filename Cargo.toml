@@ -29,6 +29,7 @@ sha2.workspace = true
 sound-to-patch-core = { path = "core", features = ["clap"] }
 symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "aiff"] }
 tempfile.workspace = true
+zstd = { version = "0.14.6", default-features = false }
 
 [dev-dependencies]
 approx.workspace = true

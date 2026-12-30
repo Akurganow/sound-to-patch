@@ -7,6 +7,7 @@
 //!   synth, with the law between stored and physical values and its
 //!   provenance.
 //! - [`template`]: where the template of a new preset comes from.
+//! - [`serum2`]: the Serum 2 adapter.
 //! - [`vital`]: the Vital adapter.
 //! - [`edits`]: the edit list an agent writes, and its check against the
 //!   registry.
@@ -39,6 +40,7 @@ pub mod edits;
 pub mod format;
 pub mod mapper;
 pub mod registry;
+pub mod serum2;
 pub mod template;
 pub mod vital;
 

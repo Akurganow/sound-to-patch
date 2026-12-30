@@ -1,8 +1,8 @@
 # Introduction
 
 sound-to-patch gives a producer a starting point in a synth for one sound.
-Vital and Serum 2 are the target synths, and Vital comes first. It has two
-paths:
+Serum 2 and Vital are the target synths. Serum 2 leads the work ahead; the
+commands so far read and write Vital files. The project has two paths:
 
 - **Audio path.** One stem of one instrument and its BPM go in. The notes as
   `notes.mid` and a preset for the target synth come out (`preset.vital` or

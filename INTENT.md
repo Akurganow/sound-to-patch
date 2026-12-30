@@ -13,11 +13,9 @@ part.
 Give the producer a starting point for one stem: the notes and a preset
 for the target synth, plus an explanation of how the preset works.
 
-Two synths are equal targets: Vital and Serum 2. The producer picks one
-with `--synth vital|serum2`. Neither is a fallback for the other. Vital
-comes first, because its file is plain JSON and its parameter laws can be
-read from facts. Serum 2 follows once a Serum 2 license is at hand for
-probes and renders.
+Two synths are targets: Serum 2 and Vital. The producer picks one with
+`--synth vital|serum2`. Neither is a fallback for the other. Serum 2 leads,
+because it is the stronger synth, and Vital follows.
 
 A second path needs no audio: the producer describes the sound in their
 own words, and the agent writes a preset for the target synth and its
@@ -82,8 +80,10 @@ Estimators speak physical units, and adapters speak synth parameters.
 - Each synth has one adapter behind traits: the preset format, the
   parameter registry with its laws, the mapper from layers to edits, the
   render state and the agent reference. `ARCHITECTURE.md` names the traits.
-- Build order: the seam and Vital first, then Serum 2. A contract test
-  suite runs once per adapter, so both synths meet the same rules.
+- Build order: the seam and the Vital file came first. The way from a stem
+  to a finished preset is built for Serum 2 first, then for Vital. A
+  contract test suite runs once per adapter, so both synths meet the same
+  rules.
 
 The fact base behind every decision below lives in `research/`, outside
 git: one fact file per studied project or paper, one research file per
@@ -211,8 +211,8 @@ registry and its facts.
 
 #### Vital adapter
 
-Vital comes first. Its facts live in `research/vital/`, outside git, in our
-own words. The code follows those fact files and never the Vital source.
+The Vital facts live in `research/vital/`, outside git, in our own words.
+The code follows those fact files and never the Vital source.
 
 - The file is one JSON text with no compression. The top-level keys are
   `synth_version`, `preset_name`, `author`, `comments`, `preset_style`,
@@ -548,7 +548,7 @@ checks whether the agent read it.
   - Before `refine` scores on two or three notes, the bench checks that
     this ranks candidates like the full phrase: Spearman at least 0.9 over
     200 T1 candidates.
-- Our own labelled dataset of presets and renders, one per synth, Vital first.
+- Our own labelled dataset of presets and renders, one per synth.
   No public one exists for Serum 2: a sweep of Hugging Face, GitHub, GitLab,
   Zenodo, Kaggle and paper data sections found none. It is built from
   generated presets and, for local use, the owner's factory presets. The
@@ -567,11 +567,10 @@ checks whether the agent read it.
   how the synth is laid out, what each control does, its units and ranges,
   its quirks, and sound-design recipes, so the agent finds its way in the
   synth while it writes edits and the explanation. The shared core holds
-  the music dictionary, the router and the word lexicon. The Vital part
-  comes first. The research collects manuals, guides, videos, courses,
-  forum knowledge, open preset banks and existing agent tooling in
-  `research/serum2/`. It summarizes commercial material in our own words
-  and links the sources.
+  the music dictionary, the router and the word lexicon. The research
+  collects manuals, guides, videos, courses, forum knowledge, open preset
+  banks and existing agent tooling in `research/serum2/`. It summarizes
+  commercial material in our own words and links the sources.
   - Form: plugins and skills live in this repository, with a marketplace
     file at its root. The release packs each plugin folder so an agent
     harness installs it without the rest of the repository. Several
@@ -608,12 +607,11 @@ checks whether the agent read it.
     dictionary and the writer never disagree.
 - Text to preset: a skill that turns the producer's own description of a
   sound into a preset for the target synth and an `explanation.md`, with no
-  audio. The first runnable target is Vital. The
-  agent maps the words to controls through the dictionary, writes an edit
-  list, and `preset` validates and writes it. It shares the edit-list
-  contract, the explanation template and the reference with the audio
-  path. The agent cannot hear the result, so the explanation says what to
-  listen for and which controls to turn next.
+  audio. The agent maps the words to controls through the dictionary, writes
+  an edit list, and `preset` validates and writes it. It shares the
+  edit-list contract, the explanation template and the reference with the
+  audio path. The agent cannot hear the result, so the explanation says what
+  to listen for and which controls to turn next.
   - Coverage is as wide as is achievable: every role and instrument that
     preset libraries sort sounds into, and every sound word producers use
     often. Each role gets a card that says what the sound is built from.
