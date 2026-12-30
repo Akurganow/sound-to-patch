@@ -46,16 +46,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           printf '%s\n' "$PR_TITLE" | cog verify --file -
-      # Dependabot writes its own description, so only the title applies.
+      # Renovate writes its own description, so only the title applies.
       # The docs job in ci.yml builds the same xtask on Linux and saves the
       # cache on main, so this job reads it instead of compiling the xtask.
-      - if: github.event.pull_request.user.login != 'dependabot[bot]'
+      - if: github.event.pull_request.user.login != 'renovate[bot]'
         uses: ./.github/actions/setup-rust
         with:
           cache: "true"
           cache-key: linux-xtask
       - name: Check the description
-        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        if: github.event.pull_request.user.login != 'renovate[bot]'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_TITLE: ${{ github.event.pull_request.title }}

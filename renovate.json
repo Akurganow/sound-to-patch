@@ -1,6 +1,60 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "description": [
+    "Raises the pinned versions once a week. Nothing merges by itself.",
+    "Every update is a `chore`, because a `fix` releases a version of the program.",
+    "Changelogs stay out of the description. It becomes the squash commit, where cog would read a `BREAKING CHANGE` of another project as ours."
+  ],
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "labels": ["kind:chore"],
+  "schedule": ["* * * * 1"],
+  "minimumReleaseAge": "7 days",
+  "fetchChangeLogs": "off",
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "Actions move together: the two CodeQL steps fail on different versions.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "groupName": "GitHub actions"
+    },
+    {
+      "description": "The tools that CI installs through an action.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "groupName": "CI tools"
+    },
+    {
+      "description": "Compatible releases of the crates come in one pull request.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "Rust crates"
+    },
+    {
+      "description": "A minor release of a 0.x crate can break its API, so it comes alone.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "/^0\\./",
+      "groupName": null
+    },
+    {
+      "description": "An exact pin marks a crate that can change notes, sound or the plug-in host. It comes alone, after a tick in the dashboard.",
+      "matchManagers": ["cargo"],
+      "matchCurrentValue": "/^=/",
+      "groupName": null,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The fuzz nightly is dated on purpose, and a new one appears every day.",
+      "matchFileNames": ["fuzz/rust-toolchain.toml"],
+      "enabled": false
+    },
+    {
+      "description": "The golden numbers store a hash of these files, and the open Vital engine needs its Python. Only a vulnerability alert moves them.",
+      "matchFileNames": ["xtask/golden/**", "tools/vita/**"],
+      "enabled": false
+    }
   ]
 }
