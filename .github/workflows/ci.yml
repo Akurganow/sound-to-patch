@@ -112,7 +112,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-nextest
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: uv@0.12.17
       - run: uv venv --python "$(cat tools/vita/.python-version)" "$RUNNER_TEMP/vita"
@@ -206,7 +206,7 @@ jobs:
         with:
           cache: "true"
           cache-key: linux-xtask
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: mdbook@0.5.4
       - uses: ./.github/actions/setup-lychee
