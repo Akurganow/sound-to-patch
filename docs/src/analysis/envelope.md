@@ -785,12 +785,13 @@ chord's beating moves the crossing [synthetic].
   | Dry | 0 to 0 | unchanged | 0 | 0 | unchanged | unchanged |
 
   Early counts the knees over 15 ms early, where both commits read a knee; one medium
-  note and 29 notes at 24 dB lose their knee. At 24 dB the knees over 15 ms late rise
-  from 1021 to 1186 of 3496. On the long notes at 5 dB the worse notes add 1.9 s of
-  error and the better ones remove 6.9 s. The 88 long-note signals that strip now and
-  did not before read a mean error of 28.4 ms, against 37.2 ms before. Two of their
-  notes read right before and 0.72 and 1.04 s late now; the second reads as late dry
-  [synthetic]. The long notes' late share falls from 5.2 % to 4.6 % [synthetic].
+  note and 29 notes at 24 dB lose their knee. At 24 dB the late knees rise, those over
+  15 ms from 1021 to 1186 of 3496 and those over 150 ms from 343 to 454. The rest is
+  for the long notes at 5 dB: the worse notes add 1.9 s of error and the better ones
+  remove 6.9 s. The 88 signals that strip now and did not before read a mean error of
+  28.4 ms, against 37.2 ms before. Two of their notes read right before and 0.72 and
+  1.04 s late now; the second reads as late dry [synthetic]. The late share falls from
+  5.2 % to 4.6 % [synthetic].
 - A next note's band rings ahead of its attack, and the 10 ms before the stop can read
   that ring over a fiftieth of the hold, with or without a pump [synthetic]. Then the
   knee takes the next note's corner: on the long dry notes of that bass line, 188 of
