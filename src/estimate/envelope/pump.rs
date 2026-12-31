@@ -645,7 +645,7 @@ fn dips(curve: &[f64], depth: f64) -> usize {
 ///   search. The beat test wins instead when it passes and the line drifts a
 ///   full cycle or more: a level step in the longest run, such as a held part
 ///   that runs past its note-off into silence, moves the line of a duck on the
-///   tempo by 50 to 200 cents.
+///   tempo by 50 to 223 cents.
 /// - `Beat`: the curve dips by [`PUMP_MIN`] or more, once per beat, and
 ///   falls into its dip within [`FALL_MAX`] bins, and at least
 ///   [`PHASE_SHARE`] of the beats fall by [`PHASE_DEPTH`] of its depth

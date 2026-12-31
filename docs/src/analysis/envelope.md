@@ -587,15 +587,14 @@ notes [fact].
    level step in the longest run moves the line of a duck on the tempo
    without setting it apart [synthetic]. On a mono bass line at 175 BPM
    under a 5 dB pump, where held parts ran past their note-offs into
-   silence, the beat's line read 50 to 200 cents off. The pump stripped on
+   silence, the beat's line read 50 to 223 cents off. The pump stripped on
    386 of 500 signals with long notes and 389 with medium ones; with this
    rule, on 474 and 406 [synthetic].
 
    Over one run without a break, a line that drifts a cycle is one the run
-   sets apart, so the rule turns a free read only over separate notes: a duck
-   3 to 5 % off the tempo under one held chord stays free [fact]. Over 6 to 14
-   notes of 1.5 to 6 beats, each with a rest after it, at 90 to 175 BPM and 3
-   to 12 dB [synthetic]:
+   sets apart, so the rule turns a free read only over separate notes [fact].
+   Over 6 to 14 notes of 1.5 to 6 beats, each with a rest after it, at 90 to
+   175 BPM and 3 to 12 dB [synthetic]:
 
    | Modulation | Signals | Strips without the rule | With it |
    | :-- | :-- | :-- | :-- |
@@ -946,8 +945,8 @@ chord's beating moves the crossing [synthetic].
   its held part to its list end, across any silence after its note-off
   [fact]. On the mono bass line at 175 BPM under a 5 dB pump, with medium
   notes and list ends past the next onset, 94 of 500 signals stay unstripped
-  [synthetic]. On 70 of them the silent beats put -71 to -184 dB into the curve of
-  the odd or the even beats, which then fails the beat test [synthetic].
+  [synthetic]. On most of them the silent beats put -71 to -184 dB into the curve
+  of the odd or the even beats, which then fails the beat test [synthetic].
 - The search takes the deepest fold, so a second modulation near the tempo
   can take it [fact]. Under a duck on the tempo, a deeper second duck 0.5 to
   2.5 % off took 53 of 64 locks, and a shallower sine, duck or gate took 15
