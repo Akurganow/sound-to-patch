@@ -20,8 +20,7 @@ use super::container::{NEWER_BUILD, SAVE_AGAIN, read_error};
 use crate::preset::format::FormatError;
 
 /// How many maps and arrays may sit inside each other. The 626 factory
-/// presets nest 8 deep at most, in the time stamps of a note's expression
-/// events.
+/// presets nest 8 deep at most.
 const MAX_DEPTH: usize = 64;
 
 /// One value of the settings.
@@ -67,8 +66,9 @@ impl PartialEq for Value {
 ///
 /// # Errors
 ///
-/// A [`FormatError`] naming the byte where the reader stopped, when the bytes
-/// are not one whole CBOR map or hold something that [`Value`] cannot.
+/// A [`FormatError`] when the bytes are not one whole CBOR map or hold
+/// something that [`Value`] cannot. When the decoding itself fails, the cause
+/// names the byte where the reader stopped.
 pub fn read_settings(cbor: &[u8]) -> Result<Value, FormatError> {
     let mut rest = cbor;
     let read = from_reader_with_recursion_limit(&mut rest, MAX_DEPTH);
@@ -84,26 +84,24 @@ pub fn read_settings(cbor: &[u8]) -> Result<Value, FormatError> {
         };
         let at = cbor.len() - rest.len();
         read_error(
-            format!("the settings do not decode at byte {at}: {cause}"),
+            format!("the unpacked settings do not decode at byte {at}: {cause}"),
             fix,
         )
     })?;
-    if !rest.is_empty() {
-        return Err(read_error(
-            format!("{} bytes follow the settings", rest.len()),
-            NEWER_BUILD,
-        ));
-    }
     if !matches!(settings, Value::Map(_)) {
         return Err(read_error("the settings are not a map", NEWER_BUILD));
+    }
+    if !rest.is_empty() {
+        return Err(read_error(
+            format!("{} bytes follow the settings map", rest.len()),
+            NEWER_BUILD,
+        ));
     }
     Ok(settings)
 }
 
 impl<'de> Deserialize<'de> for Value {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // Asked for one type, such as a text, `ciborium` skips a tag in
-        // silence.
         deserializer.deserialize_any(ValueVisitor)
     }
 }
@@ -155,6 +153,8 @@ impl<'de> Visitor<'de> for ValueVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
         let mut entries = Vec::new();
         let mut seen = HashSet::new();
+        // Asked for a `String`, `ciborium` would skip a tag on the key in
+        // silence.
         while let Some(key) = map.next_key()? {
             let Value::Text(key) = key else {
                 return Err(A::Error::custom("a key is no text"));
