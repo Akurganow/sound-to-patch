@@ -5,7 +5,8 @@
   "description": "The analysis report of one stem, version layers/1. Field names are snake_case and carry their unit as a suffix (_hz, _s, _ms, _db, _dbfs, _deg, _st, _ct) where the value has one; a field without a suffix is a count, a ratio, a share, a power, a flag or a tempo. The conventions group names the convention of every number in the stem group and of every record in the layer groups.",
   "type": "object",
   "required": [
-    "schema", "source", "synth", "stem", "transcription", "pitch", "voices", "envelope", "conventions"
+    "schema", "source", "source_sha256", "synth", "stem", "transcription", "notes", "pitch", "voices", "envelope",
+    "conventions"
   ],
   "additionalProperties": false,
   "properties": {
@@ -15,9 +16,15 @@
       "type": "string",
       "minLength": 1
     },
+    "source_sha256": {
+      "description": "The SHA-256 of the stem file's bytes in lower-case hex. A later run into the same folder refuses a report of another file with the same name unless forced.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "synth": { "enum": ["vital", "serum2"] },
     "stem": { "$ref": "#/$defs/stem" },
     "transcription": { "$ref": "#/$defs/transcription" },
+    "notes": { "$ref": "#/$defs/notes" },
     "pitch": { "$ref": "#/$defs/pitch" },
     "voices": { "$ref": "#/$defs/voices" },
     "envelope": { "$ref": "#/$defs/envelope" },
@@ -159,7 +166,7 @@
         "bpm_given": { "type": "number", "minimum": 4, "maximum": 1000 },
         "bpm_refined": { "$ref": "#/$defs/value" },
         "duration_s": { "type": "number", "minimum": 0 },
-        "sample_rate_hz": { "type": "integer", "minimum": 1 },
+        "sample_rate_hz": { "type": "integer", "minimum": 8000, "maximum": 192000 },
         "band_edge_hz": { "$ref": "#/$defs/value" },
         "hard_limited": { "type": "boolean" },
         "peak_dbfs": { "$ref": "#/$defs/value" },
@@ -211,18 +218,85 @@
         "sample_rate_hz", "band_edge_hz", "hard_limited", "peak_dbfs", "rms_dbfs", "crest_db",
         "centroid_hz", "centroid_over_f0", "spread_hz", "rolloff85_hz", "rolloff95_hz",
         "flatness", "band_share", "stereo", "confidence", "pitch", "voices", "joins", "glides", "drops",
-        "sub_band_line", "vibrato", "envelope", "note_off", "tail", "level_spread_db", "pump"
+        "sub_band_line", "vibrato", "envelope", "note_off", "tail", "level_spread_db", "pump",
+        "notes"
       ],
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
-        "frame_size": { "enum": [4096, 8192] }
+        "frame_size": { "enum": [1024, 2048, 4096, 8192, 16384, 32768] }
       },
       "additionalProperties": { "type": "string", "minLength": 1 }
     },
-    "layer_group": {
-      "description": "The shape of every layer group at the top level. values is null when the evidence is too thin, and the confidence then says why. suggested_edits is a list of records in the edit-list format, each a param or a route with unit strings, so a route keeps its source, amount and polarity; the mapping step fills it, and until then it is empty.",
+    "suggested_edit": {
+      "description": "One record of the edit-list format: a param with its value as a unit string, a bare number or a switch, or a route with its depth as a percent of the destination's range or in semitones. reason is the name of the layer group. uncalibrated is true when the law behind the value is interim, and confidence is the level of the measurement behind it; an edit list reads and drops both.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["param", "value", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "param": { "type": "string", "minLength": 1 },
+            "value": { "type": ["string", "number", "boolean"] },
+            "reason": { "type": "string", "minLength": 1 },
+            "uncalibrated": { "type": "boolean" },
+            "confidence": { "enum": ["low", "medium", "high"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["route", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "route": {
+              "type": "object",
+              "required": ["source", "dest", "amount", "polarity"],
+              "additionalProperties": false,
+              "properties": {
+                "source": { "type": "string", "minLength": 1 },
+                "dest": { "type": "string", "minLength": 1 },
+                "amount": { "type": "string", "minLength": 1 },
+                "polarity": { "enum": [null, "unipolar", "bipolar"] }
+              }
+            },
+            "reason": { "type": "string", "minLength": 1 },
+            "uncalibrated": { "type": "boolean" },
+            "confidence": { "enum": ["low", "medium", "high"] }
+          }
+        }
+      ]
+    },
+    "amount": {
+      "description": "A number and its unit suffix (count for a whole number, empty for a stored value without a unit), or a choice name.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["value", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "number" },
+            "unit": { "type": "string" }
+          }
+        },
+        { "type": "string" }
+      ]
+    },
+    "unrepresentable": {
+      "description": "A value the synth cannot reach exactly. field is the path of the value in the group's values, with a dot into a list's records. nearest is the nearest value the synth reaches, absent when it has none. residual is nearest minus wanted, present when both are numbers in one unit.",
       "type": "object",
-      "required": ["values", "confidence", "flags", "needs_render", "suggested_edits"],
+      "required": ["field", "wanted", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "wanted": { "$ref": "#/$defs/amount" },
+        "nearest": { "$ref": "#/$defs/amount" },
+        "reason": { "enum": ["above_range", "below_range", "no_such_choice", "not_in_synth", "slot_limit"] },
+        "residual": { "type": "number" }
+      }
+    },
+    "layer_group": {
+      "description": "The shape of every layer group at the top level. values is null when the evidence is too thin, and the confidence then says why. suggested_edits is a list of records in the edit-list format, each a param or a route with unit strings, so a route keeps its source, amount and polarity, and each with the group name as its reason. unrepresentable lists the values of the group that the synth cannot reach, with the nearest value it can. The mapper of the report's synth fills both; a synth whose mapper writes no edit for the group leaves both empty.",
+      "type": "object",
+      "required": ["values", "confidence", "flags", "needs_render", "suggested_edits", "unrepresentable"],
       "additionalProperties": false,
       "properties": {
         "values": {
@@ -238,11 +312,11 @@
         "needs_render": { "type": "boolean" },
         "suggested_edits": {
           "type": "array",
-          "items": {
-            "description": "One record of the edit-list format.",
-            "type": "object",
-            "minProperties": 1
-          }
+          "items": { "$ref": "#/$defs/suggested_edit" }
+        },
+        "unrepresentable": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/unrepresentable" }
         }
       },
       "if": { "$ref": "#/$defs/no_estimate" },
@@ -324,6 +398,49 @@
           }
         }
       ]
+    },
+    "notes": {
+      "description": "The final note list that notes.mid holds: the cleaned note list rewritten with the pitch, voices and envelope layers. null without notes.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["file", "ticks_per_beat", "velocity", "bend_events", "dropped", "list"],
+          "additionalProperties": false,
+          "properties": {
+            "file": { "const": "notes.mid" },
+            "ticks_per_beat": { "const": 480 },
+            "velocity": { "enum": ["level", "constant"] },
+            "bend_events": { "type": "integer", "minimum": 0 },
+            "dropped": { "type": "integer", "minimum": 0 },
+            "list": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/final_note" }
+            }
+          }
+        }
+      ]
+    },
+    "final_note": {
+      "description": "One note of notes.mid: its written times, its times in the note list, its key and velocity, the rule that set its end, its full-band level and the transcriber's octave flag.",
+      "type": "object",
+      "required": [
+        "onset_s", "end_s", "list_onset_s", "list_end_s", "key", "velocity", "end_rule", "level_db",
+        "octave_uncertain"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "onset_s": { "type": "number", "minimum": 0 },
+        "end_s": { "type": "number", "exclusiveMinimum": 0 },
+        "list_onset_s": { "type": "number", "minimum": 0 },
+        "list_end_s": { "type": "number", "exclusiveMinimum": 0 },
+        "key": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "velocity": { "type": "integer", "minimum": 1, "maximum": 127 },
+        "end_rule": { "enum": ["knee", "no_knee", "pad", "minimum", "next_note", "glide", "unread"] },
+        "level_db": { "type": ["number", "null"] },
+        "octave_uncertain": { "type": ["boolean", "null"] }
+      }
     },
     "note_envelope": {
       "description": "One read note: its onset, the peak of its amp proxy, its attack, its note-off knee, and whether the pool holds it.",

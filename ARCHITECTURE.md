@@ -3,7 +3,7 @@
 ## Purpose
 
 sound-to-patch gives a producer a starting point in a synth for one sound.
-Two synths are equal targets: Vital and Serum 2. On the audio path a stem
+Two synths are targets: Serum 2, which leads, and Vital. On the audio path a stem
 and its BPM become notes, a preset and an explanation. On the text path a
 written description becomes a preset and an explanation. This file is the
 map for finding the code that does a thing.
@@ -50,8 +50,9 @@ never in the synth-neutral part.
   `interim`). A calibration set replaces laws with measured tables.
 - `SynthMapper` (`preset::mapper`): maps layers to edits and returns an
   `unrepresentable` list with the residual for what the synth cannot reach.
-  The trait and the fitting helper exist; the layer groups join with the
-  estimators.
+  The fitting helpers serve every adapter. `mapper::pitch_envelope` plans
+  the pitch, voices and envelope groups in physical units, and each
+  adapter writes that plan to its own keys and laws.
 - `preset_state` (`render::state`): builds the plug-in state of a preset
   for the VST3 host. Vital's is the preset JSON with the recipe's
   oversampling and a tuning, followed by a NUL. A preset without a tuning
@@ -64,21 +65,25 @@ never in the synth-neutral part.
 layout, the effect set, the LFO kinds, the glide and velocity rules and the
 bend range. A `Synth` enum picks the adapter from `--synth vital|serum2`;
 without the flag, a preset's extension or Vital. One contract test suite
-runs once per synth in `Synth::READY`. Vital is built first, and Serum 2
-joins `READY` when its adapter lands.
+runs once per synth in `Synth::READY`. It holds Vital so far, and Serum 2
+joins when its adapter is complete.
 
 ## Code map
 
 - `audio`: stem intake. It decodes a file at its native rate with every
-  channel kept, mixes to mono as the channel mean and resamples for a
-  consumer with a fixed rate. The `Tempo` refines the given BPM from the
+  channel kept, mixes the first two channels to mono as their mean, or
+  takes the one channel of a mono file, and resamples for a consumer with
+  a fixed rate. The `Tempo` refines the given BPM from the
   onsets. The `Stem` adds the beat grid and note divisions, the band
   edge, the flat-top flag and the stereo screen.
-- `cast`: the audited numeric casts. Every `as` between number types goes
-  through one function here, with its reason and a test. It lives in
-  `core`.
+- `cast`: the audited numeric casts. Every `as` between number types in
+  the library and the host goes through one function here, with the reason
+  it is sound and a test of its edge cases. It lives in `core`. The library
+  re-exports it for the developer tools and the integration tests. The
+  developer tools keep two local casts, under an `expect` attribute with
+  its reason.
 - `cli`: the command-line definition, one module per command. The binary
-  parses it, and `xtask` renders the man page and the shell completions
+  parses it, and `xtask` renders the man pages and the shell completions
   from the same tree.
 - `dsp`: the signal core: periodic windows, the centred STFT, the peak
   picker, active frames with median and interquartile range, the analytic
@@ -101,7 +106,9 @@ joins `READY` when its adapter lands.
   and the octave check. The cleanup moves octave copies onto their notes,
   merges them, joins split notes and drops notes in near-silent passages
   with the quiet-note guard. `transcribe_stem` runs those steps in order
-  for one stem. The MIDI writer stores a list as a format 0 file. It also holds the
+  for one stem. The MIDI writer stores a list as a format 0 file, and
+  `finish` rewrites a list with the layer report into the final notes:
+  knee note-offs, glide overlaps, merged drops and level velocities. It also holds the
   MIDI reader behind `analyze --notes` and the harmonic masks built from
   the list.
 - `music`: the music dictionary for notes. It embeds the topic files of
@@ -124,12 +131,14 @@ joins `READY` when its adapter lands.
 - `preset`: preset files. `format`, `registry` and `template` hold the
   synth-neutral traits and the `inspect` command. `edits` parses an edit
   list and resolves it against a registry, `apply` writes resolved edits
-  into a model, `mapper` holds the mapper trait, and `catalogue` places
-  each control in a layer of the agent reference. `vital` is the Vital
+  into a model, `mapper` holds the mapper trait and the synth-neutral
+  plan of the pitch and envelope groups, and `catalogue` places each
+  control in a layer of the agent reference. `vital` is the Vital
   adapter: the JSON codec, the registry built from `registry.json`, the
   built-in template, the writers of routes, wavetables and LFO shapes, the
   capabilities, the laws that span controls and the layer map of its
-  controls.
+  controls. `serum2` is the Serum 2 adapter, so far the reader that takes
+  a `.SerumPreset` file apart.
 - `render`: rendering a preset and its notes to audio. `recipe` holds the
   versioned render recipe and the tail rule that sets the clip length,
   `fake` a seeded additive synth that stands in for a plug-in in tests,
@@ -146,8 +155,8 @@ joins `READY` when its adapter lands.
   `wire`, the notes and the note events live in `core`.
   The record's committed schema is `schemas/render-record.schema.json`.
 - `report`: the outputs of a stem in its output folder: the `analyze`
-  pipeline with `layers.json` and the spectrogram, and the `notes` command
-  with `notes.mid`. `layers` writes `layers.json`, whose committed schema
+  pipeline with `layers.json`, the spectrogram and the final `notes.mid`,
+  and the `notes` command with the first `notes.mid`. `layers` writes `layers.json`, whose committed schema
   is `schemas/layers.schema.json`, and `spectrogram` draws the two-panel
   spectrogram PNG.
 - `synth`: the `Synth` enum, the shared `--synth` argument and
@@ -174,7 +183,7 @@ joins `READY` when its adapter lands.
   render holds the state several times over: the preset, its JSON, the
   base64 request and the host's copies. Memory peaks at about 20 times
   the preset size, about 800 MB for a 40 MB preset.
-- `xtask`: development tasks. It generates the man page and completions,
+- `xtask`: development tasks. It generates the man pages and completions,
   fetches pinned datasets, runs the pinned golden-number generator and
   checks its vectors, scores the notes step on generated parts, checks
   the lock file for the ONNX Runtime crate, checks the credits, this code
@@ -182,10 +191,11 @@ joins `READY` when its adapter lands.
   descriptions, writes the release version, regenerates the Vital
   registry data from a local checkout of the open source, generates
   the Vital test fixtures, writes the catalogue files of the agent
-  reference from the registry and the music and word files from their
-  dictionaries, recomputes the listener agreement of the sound words
-  from the pinned listener data, runs the chord oracles of the music dictionary with the
-  golden tools, and checks the agent plugins.
+  reference from the registry and the written text of each layer, the
+  music and word files from their dictionaries, recomputes the listener
+  agreement of the sound words from the pinned listener data, runs the
+  chord oracles of the music dictionary with the golden tools, and
+  checks the agent plugins.
 - `reference`: the agent reference, one folder of plain files: the router
   `README.md`, the generated catalogue files per synth and layer, the
   generated music and word files under `core/`, and example edit lists. Nothing
@@ -200,7 +210,7 @@ joins `READY` when its adapter lands.
   topic with their stated shares and planned counts, the word entries per
   axis with the derived listener numbers, the intensity ladder, the style
   and technique lists, the source list and the probe questions, with their schemas in
-  `schemas/`.
+  `schemas/`, and the written part of each Vital layer file in `vital/`.
 - `fuzz`: the fuzz targets, a workspace of its own on a pinned nightly.
 - `tools/vita`: the load check that loads written presets in the open Vital
   engine, and the script that renders one note in it for

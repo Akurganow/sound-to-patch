@@ -2,6 +2,68 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.33.0](https://github.com/Akurganow/sound-to-patch/compare/7eb1cd50cb401b532a838acef475842afb567a5b..v0.33.0) - 2026-12-30
+#### Features
+- (**preset**) read the container of a .SerumPreset file (#389) - ([305570b](https://github.com/Akurganow/sound-to-patch/commit/305570b4a2d5cc889d76a98d986cb0c50bd5feab)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.6
+
+- - -
+
+## [v0.32.2](https://github.com/Akurganow/sound-to-patch/compare/03982896c2e899992a099284a1fe1f6c1c403459..v0.32.2) - 2026-11-12
+#### Bug Fixes
+- (**units**) read every unit string and millisecond value the same way (#345) - ([4693721](https://github.com/Akurganow/sound-to-patch/commit/469372121b18bbfa65fbf4f41d02d7effdf0ca1e)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.32.1](https://github.com/Akurganow/sound-to-patch/compare/4c008691bb9b9525de1fe949a2d7454c39461126..v0.32.1) - 2026-11-12
+#### Bug Fixes
+- ship a man page for every subcommand (#342) - ([f7890ec](https://github.com/Akurganow/sound-to-patch/commit/f7890ec6a8c38955fdc5c6512e4fb8ef922038df)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.32.0](https://github.com/Akurganow/sound-to-patch/compare/35065944ef5fca7d9589d61f58e81c1446aa0470..v0.32.0) - 2026-11-12
+#### Features
+- (**analyze**) keep the old report when a write fails and tell stems apart by checksum (#336) - ([3506594](https://github.com/Akurganow/sound-to-patch/commit/35065944ef5fca7d9589d61f58e81c1446aa0470)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+#### Bug Fixes
+- (**analyze**) bound the sample rate and keep the intake conventions true at every rate (#338) - ([45710a5](https://github.com/Akurganow/sound-to-patch/commit/45710a59f7efcdacd31c89f27368b027a7bc867f)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.31.2](https://github.com/Akurganow/sound-to-patch/compare/ca2d8fcf54e7b418c37afc89fd7b72614a9f3e73..v0.31.2) - 2026-11-12
+#### Bug Fixes
+- (**render**) repair the spread tool and name the real cause of a render failure (#339) - ([ca2d8fc](https://github.com/Akurganow/sound-to-patch/commit/ca2d8fcf54e7b418c37afc89fd7b72614a9f3e73)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.31.1](https://github.com/Akurganow/sound-to-patch/compare/5fa0c801bce8addc67b0674ceea035c2c7bce873..v0.31.1) - 2026-11-12
+#### Bug Fixes
+- (**preset**) refuse edits and presets with the right cause, and never damage a preset (#337) - ([5fa0c80](https://github.com/Akurganow/sound-to-patch/commit/5fa0c801bce8addc67b0674ceea035c2c7bce873)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.31.0](https://github.com/Akurganow/sound-to-patch/compare/6351c3dc31b8ec17dd17d2dc69122b53ba6f9d22..v0.31.0) - 2026-11-05
+#### Features
+- (**notes**) write the final notes.mid from the report (#324) - ([6351c3d](https://github.com/Akurganow/sound-to-patch/commit/6351c3dc31b8ec17dd17d2dc69122b53ba6f9d22)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.30.1](https://github.com/Akurganow/sound-to-patch/compare/4cf3326a6468f2ccb84abb6f50cc136d7e3f4f5f..v0.30.1) - 2026-11-05
+#### Bug Fixes
+- (**analyze**) read whether a stripped note has ended on the unstripped level (#325) - ([4cf3326](https://github.com/Akurganow/sound-to-patch/commit/4cf3326a6468f2ccb84abb6f50cc136d7e3f4f5f)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.30.0](https://github.com/Akurganow/sound-to-patch/compare/8c6e9a09d45a84280a043c15049ff4e6ce73c380..v0.30.0) - 2026-11-05
+#### Features
+- (**preset**) plan pitch and envelope edits for every synth (#321) - ([8c6e9a0](https://github.com/Akurganow/sound-to-patch/commit/8c6e9a09d45a84280a043c15049ff4e6ce73c380)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
+## [v0.29.0](https://github.com/Akurganow/sound-to-patch/compare/1013e2f114b7e00abde6d4283b62360b7b6eb152..v0.29.0) - 2026-11-05
+#### Features
+- (**skill**) write the Vital control dictionary in the layer files (#318) - ([7957c8d](https://github.com/Akurganow/sound-to-patch/commit/7957c8d3a135d2060b6e8d7cee87efbc16571963)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5
+
+- - -
+
 ## [v0.28.1](https://github.com/Akurganow/sound-to-patch/compare/e3c0fe725f199c5cd7a2d50360b6a9a87e161e80..v0.28.1) - 2026-11-04
 #### Bug Fixes
 - (**analyze**) keep the note-off knee from the next note's corner after a long gap (#315) - ([91cf23e](https://github.com/Akurganow/sound-to-patch/commit/91cf23e8b7ba29819f8eea8e6639628a2123d521)) - [@Akurganow](https://github.com/Akurganow), Claude Opus 5.5

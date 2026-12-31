@@ -11,6 +11,10 @@
   "sample_rate": 44100,
   "signal": "L = sin(2 pi f t), R = sin(2 pi f (t - delay))"
  },
+ "sources": {
+  "xtask/golden/generate.py": "b9445be062e22ca15f6755e4efa4c05b60d2939bc1704e3fa90d5a44b727c8c1",
+  "xtask/golden/requirements.txt": "9d75ecd813442eec47e62477d6b768bca0f6daa4d119b4d7fbcbeaf1db2333c3"
+ },
  "tolerance": {
   "abs": 0.05,
   "rel": 0.0

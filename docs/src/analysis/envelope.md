@@ -28,7 +28,14 @@ cargo run --release -p xtask -- eval --layer envelope --json records.jsonl
 ```
 
 `--json` writes one record per part, so two builds compare record by
-record [fact].
+record [fact]. A part renders only when `--part` selects it, and the run
+holds one part at a time: in a release build the whole set took 53.5 s
+and 56 s of wall time and 0.6 GB over two runs, against 160 to 179 s and
+4.4 GB before the change [synthetic].
+
+Each check pairs a read note with its true note by onset, and a note the
+layer skips fails its check [fact]. A row that scores only the parts that
+read a value prints how many read none [fact].
 
 ## What the layer reads
 
@@ -244,6 +251,38 @@ on the linear amplitude of the amp proxy, from the first frame within
     mostly 1 to 3 times the stop level on the bass line below. A quarter keeps 8.9 % of
     the long notes late under the pump there, against 7.1 % at a tenth and 13.0 % at a
     half.
+  - Under a pump that strips, the test also reads the note's level as it was before
+    the strip, and the later corner replaces nothing when either level shows the note
+    ended and the level come back [fact]. The strip lifts the frames in a beat's dip by
+    up to the pump's depth, and the last 10 ms before the stop can lie in a dip while
+    the next note's band already rings ahead of its attack. Read on the stripped level
+    alone, the stop then lay over a fiftieth of the hold, or the next note's corner lay
+    under a quarter above the stop, and the knee took the next note's corner (#323)
+    [synthetic]. On the long notes of the bass line below, the strip put 156 knees over
+    15 ms further off than the same signals read unstripped, by a median of 0.56 s
+    [synthetic]. Read on the level before the strip alone, the ring in the dip can come
+    back by under a quarter there while the stripped level comes back by more: under a
+    12 dB pump with list ends 5 ms past the next onset, 2 of 2137 notes then read about
+    0.5 s late [synthetic].
+  - Notes on the signals that strip at commit 4cf3326, against the same signals
+    generated dry, mean error and notes over 150 ms off [synthetic]:
+
+    | Pump, notes, list end past the next onset | Notes | Dry | Test on the stripped level | This rule |
+    | :-- | :-- | :-- | :-- | :-- |
+    | 5 dB, 1.37 to 2.74 s, 20 to 200 ms | 2757 | 40.8 ms, 148 | 66.2 ms, 249 | 33.9 ms, 117 |
+    | 5 dB, 0.34 to 1.37 s, 20 to 200 ms | 2818 | 10.9 ms, 35 | 14.5 ms, 53 | 10.4 ms, 28 |
+    | 5 dB, 1.37 to 2.74 s, 5 ms | 2748 | 17.9 ms, 56 | 24.3 ms, 83 | 20.1 ms, 63 |
+    | 5 dB, 0.34 to 1.37 s, 5 ms | 2854 | 5.8 ms, 11 | 8.0 ms, 17 | 7.3 ms, 13 |
+    | 8 dB, 1.37 to 2.74 s, 5 ms | 2065 | 19.8 ms, 47 | 29.4 ms, 74 | 22.7 ms, 53 |
+    | 12 dB, 1.37 to 2.74 s, 5 ms | 1913 | 17.9 ms, 39 | 37.9 ms, 86 | 23.9 ms, 45 |
+    | 24 dB, 1.37 to 2.74 s, 20 to 200 ms | 1885 | 41.3 ms, 101 | 314.3 ms, 853 | 96.5 ms, 253 |
+
+    Only the 5 dB pump with list ends 20 to 200 ms past the next onset reads no worse
+    than dry. With list ends at the next onset, no note changes. No note reads over
+    15 ms worse than the test on the stripped level, except one at 24 dB, which reads
+    0.43 s early against 0.40 s late: there the stripped track holds no corner at the
+    note-off, and both knees take another corner [synthetic]. The strips do not change
+    [synthetic].
 - When the level stays at 85 % or more of the left line's end for over 10 ms
   more, the knee is where a line over its fall from there to half that level
   crosses that level [fact, proposal for 85 %]. A hold that wobbles under a
@@ -395,10 +434,22 @@ exists yet [fact].
   median of 0 under an interquartile range above 0 has no ratio, so the
   statistic reads low with `zero_median`, that range, in place of
   `relative_spread` [fact].
-- `level_spread_db` is the 90th minus the 10th percentile of the pooled
-  peak levels, null under 3 pooled notes and always low: no stem has
-  tested the rule [fact, proposal]. Peaks 0, 3, 6 and 12 dB apart read
-  0.04, 2.97, 5.97 and 11.97 dB [synthetic].
+- `level_spread_db` is the 90th minus the 10th percentile of the
+  full-band levels of the pooled notes, null under 3 pooled notes with a
+  level and always low: no stem has tested the rule [fact, proposal]. A
+  note's full-band level is the peak of the centred RMS of the mono mix
+  over one period of its fundamental, on a 1 ms hop, from its onset to
+  its note-off knee, or to 50 ms before its end in the list without one,
+  never past the next later onset on a mono line [fact]. A mono line is one
+  whose [voices layer](voices.md) reads at most one voice at a time, or
+  counts none, when `--profile pad` did not run the notes step; so the
+  layer reads the levels after the voices layer [fact]. The amp proxy's `peak_db` reads
+  one harmonic per note, so two notes on different harmonics do not
+  compare; the full band does (owner decision, 2026-11-05) [fact]. Notes 0, 3, 6 and 12 dB apart read 0.1, 3.0, 6.0 and 12.0 dB
+  [synthetic]. On the generated chords of equal notes, the amp proxy read
+  4.6 to 7.8 dB and the full band reads 0.9 dB [synthetic]. On a chord
+  the full band is the mix, so it cannot tell two chord tones of
+  different levels apart [fact].
 - The group's own confidence is medium with 3 or more pooled notes, else
   low, and no estimate when no note was read [fact].
 
@@ -579,7 +630,9 @@ over the notes, it strips, and no knee remains [synthetic].
 
 A constant three-note saw chord reads 1.64 to 1.94 dB from its own beating,
 so the 3 dB floor sits above it [synthetic]. Over all 1191 parts, all 826
-locks read as built [synthetic].
+locks read as built [synthetic]. A part with no pump reads as no lock, and a
+3 dB duck counts as right when it locks to the beat or reads no pump, never
+when it reads free [fact].
 
 ### Depth bias
 
@@ -684,49 +737,56 @@ chord's beating moves the crossing [synthetic].
 
   | Recipe | Notes | Worse | Better |
   | :-- | :-- | :-- | :-- |
-  | Mono bass line at 175 BPM, 14 notes a signal, under a 5 dB pump, see #313 and #316 | 3570 | 11 | 2632 |
-  | The same line, medium notes | 3529 | 30 | 2406 |
+  | Mono bass line at 175 BPM, 14 notes a signal, under a 5 dB pump, see #313 and #316 | 3570 | 10 | 2789 |
+  | The same line, medium notes | 3529 | 30 | 2430 |
   | A tremolo under a reverb | 1500 | 42 | 270 |
   | A next note 15 dB louder | 1419 | 3 | - |
 
 - On that bass line, with a gate of 55 to 90 % and list ends 20 to 200 ms past the next
   onset, over 500 signals, knees over 15 ms late [synthetic]:
 
-  | Notes | 057d63c | 2d63f2e | This rule |
-  | :-- | :-- | :-- | :-- |
-  | 1.37 to 2.74 s, under the pump | 81.4 % | 53.9 % | 9.2 % |
-  | 0.34 to 1.37 s, under the pump | 61.4 % | 11.6 % | 4.2 % |
-  | 1.37 to 2.74 s, dry | 80.9 % | 53.5 % | 5.4 % |
-  | 0.34 to 1.37 s, dry | 60.8 % | 11.3 % | 3.2 % |
+  | Notes | 057d63c | 2d63f2e | This rule | Stripped notes tested before the strip |
+  | :-- | :-- | :-- | :-- | :-- |
+  | 1.37 to 2.74 s, under the pump | 81.4 % | 53.9 % | 8.9 % | 5.2 % |
+  | 0.34 to 1.37 s, under the pump | 61.4 % | 11.6 % | 4.2 % | 3.5 % |
+  | 1.37 to 2.74 s, dry | 80.9 % | 53.5 % | 5.4 % | 5.4 % |
+  | 0.34 to 1.37 s, dry | 60.8 % | 11.3 % | 3.2 % | 3.2 % |
 
   Both pump rows above and these rows come from this line. Notes count where both
-  commits read a knee. The long-note row replaces one read on another version of the
+  commits read a knee. The last column tests a stripped note's level before the strip,
+  see the rule above (#323). The long-note row replaces one read on another version of the
   line, 3038 notes with 44 worse, which this one does not reproduce.
 
   Dry, no note reads worse than at commit 2d63f2e. Under the pump, 16 long and 22
   medium notes that commit 2d63f2e read right leave the 15 ms, 11 and 12 of them
-  early; the mean knee error falls from 374.0 to 65.0 ms and from 52.2 to 15.8 ms,
-  and the knees over 150 ms off from 1899 to 311 and from 332 to 61 [synthetic]. Of
+  early; the mean knee error falls from 374.0 to 33.7 ms and from 52.2 to 12.3 ms,
+  and the knees over 150 ms off from 1899 to 148 and from 332 to 35 [synthetic]. Of
   the notes that leave, 12 and 11 lie in signals whose pump read changes: the pump
   strips on 11 and 6 fewer of the 500 signals, and on 78 and 20 more [synthetic].
   The pump read counts beats over the held parts that the first read's knees bound, so
   a knee that moves changes the parts it counts, see #313 [fact].
 
-  The drift rule of the pump lock, against commit 7f012f9, see #316 [synthetic]:
+  The drift rule of the pump lock, against commit 5c2f206, see #316 [synthetic]:
 
   | Notes | Strips | Early | Worse | Better | Mean error | Over 150 ms |
   | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-  | 1.37 to 2.74 s, under the pump | 386 to 474 | 151 to 99 | 37 | 78 | 60.1 to 65.0 ms | 282 to 311 |
-  | 0.34 to 1.37 s, under the pump | 389 to 406 | 230 to 215 | 1 | 11 | 15.9 to 15.8 ms | 61 to 62 |
+  | 1.37 to 2.74 s, under the pump | 386 to 474 | 155 to 104 | 7 | 81 | 35.1 to 33.7 ms | 150 to 148 |
+  | 0.34 to 1.37 s, under the pump | 389 to 406 | 232 to 217 | 0 | 11 | 12.6 to 12.4 ms | 36 to 36 |
   | Dry | 0 to 0 | unchanged | 0 | 0 | unchanged | unchanged |
 
   Early counts the knees over 15 ms early, where both commits read a knee; one medium
-  note loses its knee. On long notes the worse notes add 24.6 s of error and the
-  better ones remove 6.8 s. The 87 long-note signals that strip now and did not before
-  read 8.8 % of their knees late, against 9.2 % on the signals that stripped before,
-  and their mean error rises from 37.2 to 66.2 ms. That is the cost of the knee read
-  after a strip, not of the lock, see #323 [synthetic]. The long notes' late share
-  rises from 8.9 % to 9.2 % [synthetic].
+  note loses its knee. On long notes the worse notes add 1.9 s of error and the better
+  ones remove 6.9 s. The 87 long-note signals that strip now and did not before read a
+  mean error of 28.4 ms, against 37.2 ms before. Two of their notes read right before
+  and 0.72 and 1.04 s late now; the second reads as late dry [synthetic]. The long
+  notes' late share falls from 5.2 % to 4.6 % [synthetic].
+- A next note's band rings ahead of its attack, and the 10 ms before the stop can read
+  that ring over a fiftieth of the hold, with or without a pump [synthetic]. Then the
+  knee takes the next note's corner: on the long dry notes of that bass line, 188 of
+  3570 read over 150 ms late, and on long stripped notes 138 of 3362 [synthetic]. Read
+  as the lowest 10 ms since the first corner, the stop cut the dry ones to 0, but lost
+  the note-off of a filter that closes past the band's harmonic before a next note
+  that starts at the note-off, on 2 of the 1405 tally runs, 0.57 s early [synthetic].
 - A sustain under -34 dB of the earlier corner's level, with its note-off past the
   stop, loses that note-off to the decay corner when its level comes back without a
   next note: the knee reads 0.46 to 0.8 s early, where commit 2d63f2e reads it

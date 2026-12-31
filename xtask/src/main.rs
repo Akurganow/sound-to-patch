@@ -51,7 +51,7 @@ struct Xtask {
 
 #[derive(Debug, Subcommand)]
 enum Task {
-    /// Write the man page and the shell completions.
+    /// Write the man pages and the shell completions.
     Dist {
         /// Directory that receives `man/` and `completions/`.
         #[arg(long, default_value = "target/dist")]
@@ -116,8 +116,6 @@ enum Task {
     /// Check the agent plugins: manifests, the marketplace, skill sizes and
     /// frontmatter, reference files, banned phrases and probes.
     CheckPlugins,
-    /// Check that the docs name the manifest's `rust-version`.
-    CheckRustVersion,
     /// Check a pull request description and title, read from the `PR_BODY`
     /// and `PR_TITLE` variables.
     CheckPrBody,
@@ -234,15 +232,13 @@ fn main() -> ExitCode {
         Task::CheckCredits => credits::check(root()),
         Task::CheckPlugins => plugins::check(root()),
         Task::WordRanks { data } => ranks::run(root(), &data),
-        Task::CheckRustVersion => version::check_rust_version(root()),
         Task::CheckPrBody => std::env::var("PR_BODY")
             .map_err(|_| "set PR_BODY to the pull request description".into())
-            .and_then(|body| pr::check_body(&body))
-            .and_then(|()| {
+            .and_then(|body| {
                 std::env::var("PR_TITLE")
                     .map_err(|_| "set PR_TITLE to the pull request title".into())
-            })
-            .and_then(|title| pr::check_title(&title)),
+                    .and_then(|title| pr::check(&title, &body))
+            }),
         Task::VitalRegistry { source, check } => vital::run(root(), &source, check),
         Task::Reference { check } => reference::run(root(), check),
         Task::SetVersion { version } => version::set(root(), &version),
@@ -331,8 +327,7 @@ fn runs_parser() -> clap::builder::RangedU64ValueParser<usize> {
 }
 
 /// [`MIN_RUNS`] for the range of [`runs_parser`].
-#[allow(clippy::as_conversions, reason = "a const cast of a small constant")]
-const MIN_RUNS_U64: u64 = MIN_RUNS as u64;
+const MIN_RUNS_U64: u64 = sound_to_patch::cast::usize_to_u64(MIN_RUNS);
 /// The recordings a reference run renders at once.
 const WORKERS: NonZeroUsize = NonZeroUsize::new(4).unwrap();
 

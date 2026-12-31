@@ -12,6 +12,7 @@ use sound_to_patch::confidence::{Level, ReasonCode};
 use sound_to_patch::estimate::envelope::{
     EnvelopeInput, EnvelopeLayer, LevelTrack, PUMP_RMS_PERIODS, Pump, PumpLock, amp_proxy, fit_tail,
 };
+use sound_to_patch::estimate::voices::{VoicesInput, VoicesLayer};
 use sound_to_patch::notes::NoteList;
 use sound_to_patch::units::{Bpm, Hz, Seconds};
 
@@ -42,15 +43,30 @@ fn beat() -> f64 {
     60.0 / BPM
 }
 
+/// The envelope layer as `analyze` reads it: the full-band levels follow
+/// the voicing of the voices layer, which reads the envelope first.
 fn layer(x: &[f64], notes: &NoteList, bpm: f64) -> EnvelopeLayer {
-    EnvelopeLayer::of(&EnvelopeInput {
+    layer_and_voices(x, notes, bpm).0
+}
+
+fn layer_and_voices(x: &[f64], notes: &NoteList, bpm: f64) -> (EnvelopeLayer, VoicesLayer) {
+    let input = EnvelopeInput {
         stereo: None,
         mono: x,
         rate: rate(),
         notes,
         grid: grid(bpm),
+    };
+    let mut envelope = EnvelopeLayer::of(&input).unwrap();
+    let voices = VoicesLayer::of(&VoicesInput {
+        mono: x,
+        rate: rate(),
+        notes,
+        envelope: &envelope,
     })
-    .unwrap()
+    .unwrap();
+    envelope.read_levels(&input, voices.mono).unwrap();
+    (envelope, voices)
 }
 
 /// The pump of a stem whose notes hold from their onsets to their ends.
@@ -2647,4 +2663,262 @@ fn another_note_in_a_gap_casts_no_gap_vote_and_a_short_channel_no_side_vote() {
     let short = vec![0.0; 100];
     let votes = read_with(&notes, Some((&short, &short)));
     assert_eq!(votes.side_grows, None);
+}
+
+/// The value of `of` at the share `u` of its length.
+fn pick(u: f64, of: &[f64]) -> f64 {
+    let len = f64::from(u32::try_from(of.len()).unwrap());
+    let mut at = of.iter().zip(1_u32..);
+    at.find(|&(_, k)| u * len < f64::from(k))
+        .map_or(of[of.len() - 1], |(v, _)| *v)
+}
+
+/// A mono bass line at 175 BPM under a duck of `depth_db` that falls at each beat and
+/// recovers linearly over 220 ms: 14 notes of 8, 12 or 16 eighths, each held over
+/// 55 to 90 % of its span with a release of 30 to 120 ms, and listed `past` the next
+/// onset, or 20 to 200 ms past it. Returns the mix, the list and each note's held end.
+/// The seed of the bass probe's signal `i` is [`probe_seed`] of `i`.
+fn ducked_bass_line(seed: u64, depth_db: f64, past: Option<f64>) -> (Vec<f64>, NoteList, Vec<f64>) {
+    let mut draws = uniform(seed, 400).into_iter();
+    let mut u = move |lo: f64, hi: f64| lo + (hi - lo) * draws.next().unwrap();
+    let (eighth, beat) = (30.0 / 175.0, 60.0 / 175.0);
+    let root = u(65.0, 100.0);
+    let spans: Vec<f64> = (0..14)
+        .map(|_| eighth * pick(u(0.0, 1.0), &[8.0, 12.0, 16.0]))
+        .collect();
+    let (mut t, mut semi) = (0.1, 0.0_f64);
+    let mut held = Vec::new();
+    for span in spans {
+        let off = t + (u(0.55, 0.9) * span).max(0.06);
+        let release = u(0.03, 0.12).min((0.9 * (t + span - off)).max(0.02));
+        let step = pick(
+            u(0.0, 1.0),
+            &[-5.0, -3.0, -2.0, -1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 8.0],
+        );
+        semi = if (0.0..=12.0).contains(&(semi + step)) {
+            semi + step
+        } else {
+            semi - step
+        };
+        held.push((t, off, release, root * 2_f64.powf(semi / 12.0)));
+        t += span;
+    }
+    let seconds = t + 0.4;
+    let mut mix = vec![0.0; samples(seconds, fs())];
+    for &(on, off, release, f0) in &held {
+        let (attack, decay, sustain_db) = (u(0.004, 0.012), u(0.08, 0.2), -u(2.0, 8.0));
+        let phases: Vec<f64> = (1..=12_u32)
+            .filter(|&h| f64::from(h) * f0 <= 1800.0)
+            .map(|_| u(0.0, 1.0))
+            .collect();
+        let level = |x: f64| {
+            if x < attack {
+                x / attack
+            } else {
+                10_f64.powf(sustain_db * ((x - attack) / decay).min(1.0) / 20.0)
+            }
+        };
+        let stop = samples(off + release, fs()).min(mix.len());
+        for (j, v) in mix
+            .iter_mut()
+            .enumerate()
+            .take(stop)
+            .skip(samples(on, fs()))
+        {
+            let x = f64::from(u32::try_from(j).unwrap()) / fs() - on;
+            let gain = if x < off - on {
+                level(x)
+            } else {
+                level(off - on) * (1.0 - (x - (off - on)) / release).max(0.0)
+            };
+            let tone: f64 = phases
+                .iter()
+                .zip(1_u32..)
+                .map(|(p, h)| (TAU * (f64::from(h) * f0 * x + p)).sin() / f64::from(h))
+                .sum();
+            *v += 0.3 * gain * tone;
+        }
+    }
+    for (j, v) in mix.iter_mut().enumerate() {
+        let phase = (f64::from(u32::try_from(j).unwrap()) / fs()).rem_euclid(beat);
+        *v *= 10_f64.powf(-depth_db * (1.0 - phase / 0.22).max(0.0) / 20.0);
+    }
+    let list: Vec<(f64, f64, f64)> = held
+        .iter()
+        .enumerate()
+        .map(|(k, &(on, off, release, f0))| {
+            let end = held.get(k + 1).map_or(off + release + 0.04, |next| {
+                let span = u(0.02, 0.2);
+                next.0 + past.unwrap_or(span)
+            });
+            (on, end, f0)
+        })
+        .collect();
+    let offs = held.iter().map(|n| n.1).collect();
+    (mix, note_list(&list), offs)
+}
+
+/// The seed of signal `i` of the bass probe of #316.
+fn probe_seed(i: u64) -> u64 {
+    (i + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xD1B5_4A32_D192_ED03
+}
+
+/// The knee errors of a stripped read of [`ducked_bass_line`], in seconds.
+fn stripped_knee_errors(seed: u64, depth_db: f64, past: Option<f64>) -> Vec<f64> {
+    let (x, list, offs) = ducked_bass_line(seed, depth_db, past);
+    let read = layer(&x, &list, 175.0);
+    assert!(read.flags.pump_stripped, "{:?}", read.pump);
+    read.notes
+        .iter()
+        .filter_map(|e| {
+            let k = list.notes().iter().position(|n| n.onset() == e.onset)?;
+            e.knee.map(|knee| knee.get() - offs[k])
+        })
+        .collect()
+}
+
+#[test]
+fn a_stripped_bass_line_keeps_its_note_offs_before_the_gaps() {
+    // #323: stripped, the duck's dip lifts the last frames before a next note, where
+    // that note's band already rings ahead of its attack. Read on the stripped level,
+    // the gap after note 11 of the probe's signal 3 lay over a fiftieth of its hold, and
+    // its knee took the next note's corner 0.59 s late. Under a 12 dB duck with lists
+    // 5 ms past the next onset, note 6 of signal 34 read 0.46 s late when the test read
+    // only the level before the strip: there the ring in the dip came back by 1.19 times
+    // the stop, against 1.40 on the stripped level.
+    for (signal, depth_db, past) in [(3, 5.0, None), (34, 12.0, Some(0.005))] {
+        let errors = stripped_knee_errors(probe_seed(signal), depth_db, past);
+        assert!(errors.len() >= 8, "{signal} {errors:?}");
+        assert!(errors.iter().all(|e| e.abs() < 0.15), "{signal} {errors:?}");
+    }
+}
+
+/// Equal tones of a chord read one full-band level, so the spread stays
+/// under the velocity gate of 3 dB, whether they start together or
+/// staggered by 12.5 ms: a chord tone's span runs past the next onset.
+#[test]
+fn the_tones_of_a_chord_read_one_level_however_their_onsets_stagger() {
+    let tones = [130.81, 164.81, 196.0];
+    for stagger in [0.0, 0.0125] {
+        let mut x = vec![0.0; samples(9.0, fs())];
+        let mut notes = Vec::new();
+        for c in 0..8 {
+            let t0 = 0.2 + f64::from(c);
+            for (j, &f) in tones.iter().enumerate() {
+                let on = t0 + stagger * f64::from(u8::try_from(j).unwrap());
+                notes.push((on, t0 + 0.9, f));
+                for (i, y) in x
+                    .iter_mut()
+                    .enumerate()
+                    .take(samples(t0 + 0.9, fs()))
+                    .skip(samples(on, fs()))
+                {
+                    let t = f64::from(u32::try_from(i).unwrap()) / fs() - on;
+                    let env = if t < 0.7 {
+                        1.0
+                    } else {
+                        (-20.0 * (t - 0.7)).exp()
+                    };
+                    *y += 0.15 * (t / 0.005).min(1.0) * env * (TAU * f * t).sin();
+                }
+            }
+        }
+        let read = layer(&x, &note_list(&notes), 120.0);
+        let spread = read.level_spread.value().unwrap().get();
+        assert!(spread <= 3.0, "stagger {stagger} s: {spread} dB");
+    }
+}
+
+/// Adds a sine of `f` from `on` to `off` at amplitude 0.15, with a 5 ms
+/// attack and a fall of 20 per second over its last 0.2 s, and returns
+/// its list entry.
+fn held_sine(x: &mut [f64], (on, off): (f64, f64), f: f64) -> (f64, f64, f64) {
+    for (i, y) in x
+        .iter_mut()
+        .enumerate()
+        .take(samples(off, fs()))
+        .skip(samples(on, fs()))
+    {
+        let t = f64::from(u32::try_from(i).unwrap()) / fs() - on;
+        let held = off - on - 0.2;
+        let env = if t < held {
+            1.0
+        } else {
+            (-20.0 * (t - held)).exp()
+        };
+        *y += 0.15 * (t / 0.005).min(1.0) * env * (TAU * f * t).sin();
+    }
+    (on, off, f)
+}
+
+/// A list of chords and single notes is no mono line by the voices layer,
+/// however low its chord share, so the tones of a chord read one level,
+/// staggered or not: 8 chords of C3, E3 and G3 staggered by 12.5 ms and 24
+/// single notes give a chord share of 0.5. The tones of an octave stack of
+/// C2, C3 and C4 read the mix with windows of 15, 7.6 and 3.8 ms, so the
+/// lower read up to about 3 dB less; a stagger of 12 ms moves none of them.
+#[test]
+fn the_tones_of_a_chord_read_one_level_in_a_line_of_chords_and_single_notes() {
+    let mut x = vec![0.0; samples(30.0, fs())];
+    let mut notes = Vec::new();
+    for c in 0..8 {
+        let t0 = 0.2 + f64::from(c);
+        for (j, f) in [130.81, 164.81, 196.0].into_iter().enumerate() {
+            let on = t0 + 0.0125 * f64::from(u8::try_from(j).unwrap());
+            notes.push(held_sine(&mut x, (on, t0 + 0.9), f));
+        }
+    }
+    for k in 0..24 {
+        let on = 9.0 + 0.8 * f64::from(k);
+        let f = 261.63 * 2f64.powf(f64::from(k % 5) / 12.0);
+        notes.push(held_sine(&mut x, (on, on + 0.6), f));
+    }
+    let list = note_list(&notes);
+    let (read, voices) = layer_and_voices(&x, &list, 120.0);
+    assert!(!voices.mono);
+    let level = |on: f64, f: f64| {
+        let i = list
+            .notes()
+            .iter()
+            .position(|n| {
+                (n.onset().get() - on).abs() < 1e-9 && (Hz::from(n.pitch()).get() - f).abs() < 1.0
+            })
+            .unwrap();
+        read.levels[i].unwrap().get()
+    };
+    for c in 0..8 {
+        let t0 = 0.2 + f64::from(c);
+        let tones = [
+            level(t0, 130.81),
+            level(t0 + 0.0125, 164.81),
+            level(t0 + 0.025, 196.0),
+        ];
+        let gap = tones.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+            - tones.iter().copied().fold(f64::INFINITY, f64::min);
+        // The windows of 7.6, 6.1 and 5.1 ms leave 0.60 dB between them.
+        assert!(gap < 0.7, "chord {c}: {tones:?}");
+    }
+    // In the octave stack each tone reads the mix with its own window, so
+    // the lower tones read lower peaks; staggering them moves none.
+    let stack = |stagger: f64| {
+        let mut x = vec![0.0; samples(9.0, fs())];
+        let mut notes = Vec::new();
+        for c in 0..8 {
+            let t0 = 0.2 + f64::from(c);
+            for (j, f) in [65.41, 130.81, 261.63].into_iter().enumerate() {
+                let on = t0 + stagger * f64::from(u8::try_from(j).unwrap());
+                notes.push(held_sine(&mut x, (on, t0 + 0.9), f));
+            }
+        }
+        let (read, voices) = layer_and_voices(&x, &note_list(&notes), 120.0);
+        assert!(!voices.mono);
+        read.levels
+            .iter()
+            .map(|l| l.unwrap().get())
+            .collect::<Vec<f64>>()
+    };
+    let (together, staggered) = (stack(0.0), stack(0.012));
+    for (i, (a, b)) in together.iter().zip(&staggered).enumerate() {
+        assert!((a - b).abs() < 1.0, "tone {i}: {a} together, {b} staggered");
+    }
 }

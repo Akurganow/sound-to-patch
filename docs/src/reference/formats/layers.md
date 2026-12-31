@@ -13,22 +13,39 @@ report against it.
 | :-- | :-- |
 | `schema` | `"layers/1"`. |
 | `source` | The file name of the stem, without its folder. A run of another stem into the same folder stops unless `--force` is given. |
+| `source_sha256` | The SHA-256 of the stem file's bytes, in lower-case hex. A run into the same folder of a stem with the same name and other bytes stops unless `--force` is given. Such a stem is another stem of that name or a new export of this one. A report without it, from release 0.31 or earlier, is matched by `source` alone. |
 | `synth` | The `--synth` value, `"vital"` or `"serum2"`. Later mappers pick the synth from it; the layer fields stay synth-neutral. |
 | `stem` | The stem group below. |
 | `transcription` | The transcriber's model and settings, the group below. `null` with `--notes`, which skips the transcriber. |
+| `notes` | The final note list of `notes.mid`, the group below. `null` without notes. |
 | `pitch` | The pitch layer group below: glides, pitch drops and vibrato. |
 | `voices` | The voices layer group below: the count of voices and the joins of a mono line. |
 | `envelope` | The envelope layer group below: the amplitude envelope of the notes and the sidechain pump. |
 | `conventions` | The convention of every number in `stem` and of every record of the layer groups, keyed by its field name, plus `frame_size`, `statistics`, `spectral` and `confidence`. |
 
-The top level takes no other field. Each layer adds one group with
-`values`, `confidence`, `flags`, `needs_render` and `suggested_edits`, and
-extends the schema in the same change. A group with too little evidence
-writes `values: null` and says why in its confidence. `values` holds plain
-numbers with the unit in the field name. `suggested_edits` is a list of
-records in the edit-list format, each a `param` or a `route` with unit
-strings, so a route keeps its source, amount and polarity; the mapping
-step fills it in a later release, and until then the list is empty.
+The top level takes no other field. `notes` is no layer group. Each layer adds one group with
+`values`, `confidence`, `flags`, `needs_render`, `suggested_edits` and
+`unrepresentable`, and extends the schema in the same change. A group with
+too little evidence writes `values: null` and says why in its confidence.
+`values` holds plain numbers with the unit in the field name.
+
+`suggested_edits` is a list of records in the edit-list format, each a
+`param` or a `route` with unit strings, so a route keeps its source, amount
+and polarity. Each record's `reason` is the group's name. The mapper of the
+report's synth fills the list; see [Suggested edits](../../analysis/suggested-edits.md).
+
+`unrepresentable` lists the values of the group that the synth cannot reach:
+
+| Field | Value |
+| :-- | :-- |
+| `field` | The path of the value in the group's `values`, with a dot into a list's records, such as `glides.time_s`. |
+| `wanted` | The measured value, `{"value": 20.0, "unit": "s"}`, or a choice name. The unit is `count` for a whole number and empty for a stored value without a unit. |
+| `nearest` | The nearest value the synth reaches, in the same form. Absent when it has none. |
+| `reason` | `above_range`, `below_range`, `no_such_choice`, `not_in_synth` or `slot_limit`. |
+| `residual` | `nearest` minus `wanted`, when both are numbers in one unit. |
+
+A synth whose mapper writes no edit for a group leaves both lists empty.
+Vital writes none for the pitch, voices and envelope groups yet.
 
 The pitch group breaks reports of `layers/1` from releases up to 0.23:
 `suggested_edits` changed from an object of numbers to a list of records,
@@ -49,6 +66,17 @@ The voices group breaks reports of `layers/1` from releases up to 0.26:
 `voices` is a new required top-level key, and `conventions` requires the
 keys `voices` and `joins`.
 
+The mapping lists break reports of `layers/1` from releases up to 0.28.x:
+every group requires `unrepresentable`, and a `suggested_edits` record must
+be a `param` or a `route` with a `reason`.
+
+The notes group breaks reports of `layers/1` from releases up to 0.30:
+`notes` is a new required top-level key, and `conventions` requires the
+key `notes`.
+
+The checksum breaks reports of `layers/1` from releases up to 0.31:
+`source_sha256` is a new required top-level key.
+
 ## The transcription group
 
 The group records what produced the notes, so a note that flips between
@@ -60,6 +88,36 @@ two machines can be traced to its settings.
 | `crate_version` | The version of the transcription crate, `"0.1.0"`. |
 | `profile` | One of `"bass"`, `"lead"`, `"pad"` and `"detected"`, the last when the stem chose the settings. |
 | `note_params` | Every decoder parameter by the crate's own name: `onset_threshold`, `frame_threshold`, `minimum_note_length_ms`, `minimum_frequency`, `maximum_frequency` (both in Hz), `infer_onsets`, `melodia_trick`, `include_pitch_bends`, `energy_tolerance` and `bend_offset`. Numbers and booleans only. |
+
+## The notes group
+
+The notes that `analyze` writes to `notes.mid`: the cleaned note list
+rewritten with the pitch, voices and envelope groups. The
+[analyze guide](../../guide/analyze.md#the-final-notesmid) explains the
+rules.
+
+| Field | Value |
+| :-- | :-- |
+| `file` | `"notes.mid"`. |
+| `ticks_per_beat` | 480. |
+| `velocity` | `"level"` when `level_spread_db` exceeds 3 dB and each velocity follows the note's level, else `"constant"`, 100 for every note. |
+| `dropped` | The notes of a mono line left out because another started on the same tick. Of such notes one stays: a note without the octave flag before one with it, then the longer, then the lower key. |
+| `bend_events` | The pitch-bend events in the file. A note of a mono line whose f0 contour stays 50 cents or more off its key, on one side, for at least the tracker's reach of the note (a quarter frame plus one period), outside every glide, drop and vibrato span, gets bends, clamped to 2 semitones; every other note gets none. A host must set a bend range of 2 semitones; `render` reads no bend. |
+| `list` | One record per written note, by start, then key. |
+
+A note record:
+
+| Field | Unit | Range | Value |
+| :-- | :-- | :-- | :-- |
+| `onset_s` | seconds | 0 or more | The note-on tick in seconds: `round(seconds * bpm / 60 * 480)` ticks. |
+| `end_s` | seconds | above 0 | The note-off tick in seconds. |
+| `list_onset_s` | seconds | 0 or more | The onset in the cleaned note list; the earliest onset of the notes a pitch drop merged. |
+| `list_end_s` | seconds | above 0 | The end in the note list; the latest end of the notes a pitch drop merged. |
+| `key` | MIDI note | 0 to 127 | The written key. |
+| `velocity` | | 1 to 127 | The written velocity. |
+| `end_rule` | | | What set the end: `knee`, `no_knee` (50 ms before the list end, read without a knee), `unread` (the same cut for a note the envelope layer skipped), `pad` (20 dB under the plateau on a polyphonic line, no later than the list end), `minimum` (the decoder's minimum length by the BPM rule), `next_note` (the next note of a mono line) or `glide` (5 ms after the next note-on, at a glide join). |
+| `level_db` | dB | any | The note's full-band level, as `level_spread_db` defines it; the highest of the notes a pitch drop merged; read from the note's start to its end before the joins and cuts of a mono line, on a mono line no later than the next later onset, when that span holds no frame. Unlike `peak_db`, it compares notes on different harmonics. `null` when neither span holds a frame. |
+| `octave_uncertain` | flag | | The transcriber's octave flag of the note; `null` when no transcriber ran. |
 
 ## Naming
 
@@ -105,11 +163,11 @@ them.
 | :-- | :-- | :-- | :-- | :-- |
 | `bpm` | beats per minute | 4 to 1000 | number | The tempo of the beat grid and of every later step: `bpm_refined` when its confidence is high, else `bpm_given`. |
 | `bpm_given` | beats per minute | 4 to 1000 | number | Given by `--bpm`. |
-| `bpm_refined` | beats per minute | 4 to 1000 | value | The tempo refined from the onsets, from 2.91 % below to 3.09 % above `bpm_given`, in 0.01 BPM steps; see the [tempo section](../../analysis/pipeline.md#tempo). Its reasons give `tempo_peak`, `beat_periodicity`, `sparse_periodicity`, `onset_sharpness`, `onsets_per_beat` and the whole beats of the stem as `cycles_in_span`. No value with `--bpm-exact` (`bpm_exact`), for a stem of fewer than 8 beats or for one without onsets. |
+| `bpm_refined` | beats per minute | 4 to 1000 | value | The tempo refined from the onsets, from 2.91 % below to 3.09 % above `bpm_given`, in 0.01 BPM steps; see the [tempo section](../../analysis/pipeline.md#tempo). Its reasons give `tempo_peak`, `beat_periodicity`, `sparse_periodicity`, `onset_sharpness`, `onsets_per_beat` and the whole beats of the stem as `cycles_in_span`, both counted at the slowest tempo of the search, `bpm_given` / 1.03. No value with `--bpm-exact` (`bpm_exact`), for a stem of fewer than 8 such beats or for one without onsets. |
 | `duration_s` | seconds | 0 or more | number | Decoded frames over the sample rate. |
-| `sample_rate_hz` | hertz | 1 or more | integer | The native rate of the file; no resampling. |
+| `sample_rate_hz` | hertz | 8000 to 192000 | integer | The native rate of the file; no resampling. |
 | `band_edge_hz` | hertz | 0 to Nyquist | value | The steepest fall of at least 25 dB per semitone above 2 kHz on a plateau, else the highest bin 30 dB above the floor at low confidence. |
-| `hard_limited` | flag | | boolean | Flat runs of at least 1 ms within 1e-5 of the channel peak, entered and left from at least half the peak, cover 0.1 % of a channel. |
+| `hard_limited` | flag | | boolean | Flat runs of at least 1 ms within 1e-5 of the channel peak, entered and left from at least half the peak, cover 0.1 % of one of the first two channels. |
 | `peak_dbfs` | dB re full scale 1.0 | 0 or less for unclipped audio | value | Peak of the mono mix over the whole stem. |
 | `rms_dbfs` | dB re full scale 1.0 | below `peak_dbfs` | value | RMS of the mono mix over the whole stem; a full-scale sine reads -3.01 dB. |
 | `crest_db` | dB | 0 or more | value | `peak_dbfs - rms_dbfs`. |
@@ -256,7 +314,7 @@ group's own confidence is medium with 3 or more pooled notes, else low.
 | `tail_votes` | | | Five signs that the tail is reverb, each `true`, `false` or `null` when nothing could be read: `outlasts_gap`, `side_grows`, `flatness_rises`, `same_rate`, `high_band_faster`. |
 | `tail_vote_count` | count | 0 to 5 | The votes that are `true`. |
 | `tail_is_reverb` | | | `false` until a space layer exists. |
-| `level_spread_db` | dB | 0 or more | Value: the 90th minus the 10th percentile of the pooled peak levels; always low. |
+| `level_spread_db` | dB | 0 or more | Value: the 90th minus the 10th percentile of the full-band levels of the pooled notes; always low. A note's full-band level is the peak of the centred RMS of the mono mix over one period of its fundamental, or the fewest whole periods that span 2 ms, on a 1 ms hop, from its onset to its note-off knee, or to 50 ms before its list end without one, never past the next later onset on a mono line, in dB of full-scale power. |
 | `ripple_db` | dB | 0 or more | The median ripple of the sustain window after its line; `null` without a sustain. |
 | `fit_residual_db` | dB | 0 or more | The median RMS of the held parts against the hold, decay and sustain model. |
 | `n_notes_used` | count | 0 or more | The pooled notes. |
@@ -298,7 +356,7 @@ counted beats or more, and its curve was taken out of the note tracks).
 
 | Key | Holds |
 | :-- | :-- |
-| `frame_size` | The STFT frame length of the descriptors and the band edge: 8192 when the note list has a median f0 below 100 Hz, else 4096, and 4096 without a note list. |
+| `frame_size` | The STFT frame length of the descriptors and the band edge: at 44.1 kHz 8192 when the note list has a median f0 below 100 Hz, else 4096, and 4096 without a note list; at another rate the power of two nearest, in log, to that length times the rate over 44100 Hz. |
 | `statistics` | Median and IQR over active frames, with linear-interpolation quantiles; the active-frame gate. |
 | `spectral` | Magnitude weights for shape, power for band shares; the window and the hop. |
 | `confidence` | What the level, the reasons and the spread mean. |
@@ -311,3 +369,4 @@ counted beats or more, and its curve was taken out of the note tracks).
 | `tail` | The release, the tail fit, the write rule and the votes. |
 | `level_spread_db` | The level spread. |
 | `pump` | The pump's track, beats, curve, fields and lock, and when it is stripped. |
+| `notes` | The ticks, the merges, the end rules, the level and the velocity law of the notes group. |

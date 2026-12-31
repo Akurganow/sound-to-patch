@@ -64,6 +64,10 @@
   "shortest_kept": "frames + 1, because the decoder drops a note of that many frames or fewer"
  },
  "rounding": "the issue prints one decimal",
+ "sources": {
+  "xtask/golden/generate.py": "b9445be062e22ca15f6755e4efa4c05b60d2939bc1704e3fa90d5a44b727c8c1",
+  "xtask/golden/requirements.txt": "9d75ecd813442eec47e62477d6b768bca0f6daa4d119b4d7fbcbeaf1db2333c3"
+ },
  "tag": "[own, synthetic]",
  "tolerance": {
   "abs": 1e-09,

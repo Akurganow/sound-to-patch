@@ -10,7 +10,7 @@
 //! - [`audio`]: stem intake. Decodes a file at its native rate, mixes it to
 //!   mono and resamples it for a consumer with a fixed rate.
 //! - [`cli`]: the command-line definition, shared by the binary and by the
-//!   man page and completion generators.
+//!   generators of the man pages and the shell completions.
 //! - [`confidence`]: how far a layer trusts an estimate, as a level with
 //!   reasons and a spread, or no estimate.
 //! - [`dsp`]: the signal core: windows, STFT, peak picking, active frames,
@@ -34,16 +34,19 @@
 //!   render job and record, the renderer trait, a fake renderer for tests,
 //!   the plug-in state of a preset and the renderer that drives the plug-in
 //!   host process.
-//! - [`report`]: the outputs of a stem: `layers.json` and the spectrogram
-//!   image with the `analyze` pipeline that writes them, and `notes.mid`
-//!   with the `notes` command.
+//! - [`report`]: the outputs of a stem: `layers.json`, the spectrogram
+//!   image and the final `notes.mid` with the `analyze` pipeline that
+//!   writes them, and the first `notes.mid` with the `notes` command.
 //! - [`synth`]: the target synth, the shared `--synth` argument and what
 //!   each synth offers in structure.
 //! - [`units`]: unit newtypes, checked once when built, with their
 //!   conversions, serde and the unit-string parser.
 
 pub mod audio;
-use sound_to_patch_core::cast;
+/// The audited numeric casts of `core`, for the developer tools and the
+/// integration tests, so they carry no copies.
+#[doc(hidden)]
+pub use sound_to_patch_core::cast;
 pub mod cli;
 pub mod confidence;
 pub mod dsp;

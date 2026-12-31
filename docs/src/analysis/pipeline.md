@@ -1,7 +1,8 @@
 # Analysis pipeline
 
-`sound-to-patch analyze` turns a stem into `layers.json` and
-`spectrogram.png`, and `sound-to-patch notes` turns it into `notes.mid`.
+`sound-to-patch analyze` turns a stem into `layers.json`,
+`spectrogram.png` and the final `notes.mid`, and `sound-to-patch notes`
+turns it into the first note list, a `notes.mid` of its own.
 This page follows the stem through each stage, with the formula, the
 convention and the limits of each. The
 [common methods page](methods.md) holds the rules that every stage
@@ -29,6 +30,19 @@ releases call [fact].
 - The stem decodes at its native sample rate with every channel kept, as
   `f64` samples [fact]. The default audio track is the one the container
   flags as default, else the first with a known codec [fact].
+- The rate must lie between 8000 and 192000 Hz, or the file is refused
+  with its rate and the range [fact]. The band-edge rule looks for its
+  fall above 2 kHz, so it needs a Nyquist frequency well above that
+  [fact]. 192 kHz is the highest standard export rate [fact].
+- The cost of the analysis grows with the sample rate and with the number
+  of notes, so a stem of many short notes costs far more than a sustained
+  one [synthetic]. Examples from a release build on generated 4 s mono
+  stems of a 55 Hz band-limited sawtooth [synthetic]:
+  - Sustained: 0.08 s per second of audio at 48 kHz and 0.17 s at
+    192 kHz.
+  - Notes of 0.2 s, four per second: 0.28 s per second of audio at
+    48 kHz and 1.6 s at 192 kHz. With the bound lifted, the same stem
+    cost 1.8 s at 200 kHz, 2.5 s at 256 kHz and 5.1 s at 384 kHz.
 - The build reads WAV, AIFF, FLAC, MP3, AAC (ADTS), MP4 or M4A, Ogg, MKV
   and WebM containers [fact]. A missing codec fails with its name and, if
   one exists, the decoder feature that adds it [fact].
@@ -36,7 +50,9 @@ releases call [fact].
   samples keep their time, and the command prints a warning [fact]. More
   than 4 such packets fail the file [proposal].
 - Mono is the channel mean, $m = (L + R) / 2$, with no gain normalisation
-  [fact]. Analysis never resamples [fact].
+  [fact]. A file of three or more channels mixes only the first two, as
+  the stereo measures read them, and the command warns with the channel
+  count [fact]. Analysis never resamples [fact].
 - Resampling serves only a consumer with a fixed input rate, such as the
   22050 Hz transcription model [fact]. It is a band-limited FFT conversion
   with $\lceil n \cdot f_{to} / f_{from} \rceil$ output samples [fact]. Some
@@ -84,13 +100,18 @@ reads it: the minimum note length, the MIDI tempo and the beat grid
     (`beat_periodicity`). The sparse share reads the same sum on every
     second or every fourth beat lag alone, the better of the two, and needs
     0.75 (`sparse_periodicity`), with at most 0.8 peaks of the onset
-    strength per beat (`onsets_per_beat`). Both shares stop at 1.
+    strength per beat at the slowest tempo of the search
+    (`onsets_per_beat`). Both shares stop at 1.
 
   The sparse share is read once the stem holds 4 such lags, 12 beats for
   every second lag and 20 for every fourth [fact]. Otherwise the tempo is
   reported at low confidence and `--bpm` stays [fact]. A stem of fewer
-  than 8 beats, or one without onsets, keeps `--bpm` and reports no
-  refined tempo [fact].
+  than 8 whole beats, or one without onsets, keeps `--bpm` and reports no
+  refined tempo [fact]. The beats are counted at the slowest tempo of the
+  search, `--bpm` / 1.03, so the longest lag keeps 4 beats of overlap at
+  every candidate: a 4 s stem at 120 BPM holds 8 beats, but 7.77 at
+  116.51 BPM, and keeps `--bpm` [fact]. `cycles_in_span` reports that
+  count [fact].
 - Generated drum, bass and lead parts at 70.3, 97.55, 123.4, 147.81 and
   178.2 BPM, 37 beats each at 22,050 Hz, with `--bpm` off by -3, -1, +1
   and +3 %: every refined tempo lies within 0.05 BPM of the truth
@@ -671,7 +692,18 @@ notes: saws, sines, an 808, plucks, pads, strums, a broken chord with
 sustain, glides, octave basses, sixteenths at 175 BPM with repeats, a
 fast run with an octave jump, reverb, bleed, loud transients over a bass line,
 silence and an A6 saw [fact]. A note matches when its onset lies within
-50 ms and its pitch within 50 cents, one-to-one [fact]. Onset F1 with
+50 ms and its pitch within 50 cents, one-to-one [fact]. The truth of a
+note is its gate: the onset comes before the attack, the offset before
+the release, a kick's pitch is the one it falls to, and a glide splits at
+its midpoint into two notes [fact]. `F1off` adds the offset within 20 %
+of the duration or 50 ms, as `mir_eval` does; `F1o20` drops the 50 ms
+floor, which accepts most of a short note; `F1rel` scores the offset at
+the end of the release of the dry render, the gate plus the release
+[fact]. That is where the dry render ends, not where the sound ends on the
+three reverb parts, whose tail runs on for about 1.5 s [fact]. On the lead
+plucks the model's offsets come 50 to 75 ms after the gate, against a
+tolerance of 50 ms, so the 20 ms release brings 13 more of the 16 notes
+within it: `F1off` reads 0.062 and `F1rel` 0.875 [synthetic]. Onset F1 with
 matched, estimated and reference notes, raw and after the cleanup
 [synthetic]:
 
@@ -738,9 +770,15 @@ process per stage, the median of five runs of a release build
   one-channel file's mid is its channel and it has no side [fact].
 - The beat grid takes the period $60 / \text{BPM}$ seconds from `--bpm`
   and an offset of 0. The offset is given, never estimated [fact].
-- The frame length of harmonic analysis is 8192 samples when the note list
-  has a median f0 below 100 Hz, else 4096 [fact]. A Hann main lobe is about
-  4 bins wide, so harmonics $f_0$ apart need $N \ge 4 f_s / f_0$ [fact].
+- The frame length of harmonic analysis at 44.1 kHz is 8192 samples when
+  the note list has a median f0 below 100 Hz, else 4096 [fact]. A Hann
+  main lobe is about 4 bins wide, so harmonics $f_0$ apart need
+  $N \ge 4 f_s / f_0$ [fact]. At another rate the length is the power of
+  two nearest, in log, to that length times $f_s / 44100$, so the frame
+  keeps its duration within a factor of $\sqrt{2}$: 32 and 48 kHz keep
+  4096 and 8192, 88.2 and 96 kHz take 8192 and 16384, 176.4 and 192 kHz
+  16384 and 32768 [fact]. The long frame meets the rule down to 30.5 Hz at
+  every rate, and to 23.4 Hz or lower at the standard ones [fact].
 
 ### Band edge
 
@@ -777,8 +815,8 @@ cut [fact].
 ### Flat tops
 
 `hard_limited` is true when runs of at least 1 ms of samples within 1e-5
-of the channel peak cover at least 0.1 % of a channel [fact, proposal for
-the thresholds]. A run counts only when the samples on both sides lie at
+of the channel peak cover at least 0.1 % of one of the first two
+channels [fact, proposal for the thresholds]. A run counts only when the samples on both sides lie at
 least half the peak on the same side: clipping runs into the ceiling,
 while a square or pulse wave jumps to it [fact]. Square and pulse waves at
 55 and 220 Hz do not flag [synthetic]. The level descriptors carry the
@@ -982,16 +1020,25 @@ frames [fact].
 ## The report
 
 - `layers.json` holds the `schema` and `synth` fields, the `stem` group,
-  the `transcription` group, the `pitch` group and the `conventions`
-  group; the
+  the `transcription`, `pitch`, `voices`, `envelope` and `notes` groups and
+  the `conventions` group; the
   [layer report page](../reference/formats/layers.md) lists them [fact].
 - Output is deterministic: two runs on the same input write the same bytes
-  [fact]. `layers.json` names its stem in `source`, and a run of another
-  stem into the same folder stops unless forced [fact].
-- Each file is written to a temporary sibling and renamed into place, and
-  `layers.json` comes last, after the old one is removed. A `layers.json`
-  that exists therefore always belongs to the spectrogram next to it, and
-  neither file is ever cut short [fact].
+  [fact]. `layers.json` names its stem in `source` and the SHA-256 of
+  the stem file in `source_sha256`. A run of another stem, or of a stem of
+  the same name with other content, into the same folder stops unless
+  forced [fact].
+- Each file is written to a hidden temporary sibling and renamed into
+  place: `notes.mid` first, then `spectrogram.png`, and `layers.json`
+  last. The old `layers.json` moves to a hidden backup before any file
+  changes, and each old file moves aside before its new one lands. A run
+  without notes removes the old `notes.mid`. A `layers.json` that exists
+  therefore always belongs to the spectrogram and the `notes.mid` next to
+  it, and no file is ever cut short [fact]. A failed write renames the
+  backups back, so the folder keeps the old files [fact]. `notes` keeps
+  that true: it stops before it replaces a `notes.mid` that a
+  `layers.json` describes, and `--force` removes that report once the new
+  `notes.mid` is in place [fact].
 - `spectrogram.png` is 1500 by 512 pixels, below the size at which a
   hosted image reader downscales [fact]. The image gives coarse shape; the
   numbers live in the JSON [fact].

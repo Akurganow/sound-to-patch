@@ -20,7 +20,11 @@ use crate::estimate::pitch::{
     Rated, VIBRATO_CONVENTION, VibratoFit,
 };
 use crate::estimate::voices::{JOIN_CONVENTION, Join, VOICES_CONVENTION, VoicesLayer};
-use crate::notes::TranscriptionRecord;
+use crate::notes::{FinalNotes, TICKS_PER_BEAT, TranscriptionRecord};
+use crate::preset::edits::Edit;
+use crate::preset::mapper::pitch_envelope::group_of;
+use crate::preset::mapper::{Mapped, Unrepresentable};
+use crate::report::NOTES_FILE;
 use crate::synth::Synth;
 use crate::units::{
     Bpm, Cents, Correlation, Decibels, Degrees, Hz, Normalized, Ratio, Seconds, Semitones,
@@ -34,13 +38,57 @@ const STATISTICS_CONVENTION: &str = "median and interquartile range over active 
 quantiles by linear interpolation at q (n - 1) between the sorted values; a frame is active \
 when its RMS lies within 40 dB of the loudest frame";
 
+/// The convention of the final note list.
+const NOTES_CONVENTION: &str = "the notes of notes.mid, one track on channel 1 at the used \
+tempo, 480 ticks per quarter note; a time becomes round(seconds * bpm / 60 * 480) ticks, and \
+onset_s and end_s are the written ticks in seconds; list_onset_s and list_end_s are the note in \
+the cleaned note list, or the earliest onset and latest end of the notes a pitch drop merged; key \
+is the nearest key of the pitch, of f_end for a pitch drop and of the mean pitch for a note a \
+vibrato covers over half its length, when within a semitone; only glides, drops and vibratos above \
+low confidence in a pitch group above low confidence count; a drop merges the notes that start \
+from 30 ms before its onset until five time constants after it, each within 30 ms of the end of \
+the one before and on a key from f_end to the drop's start pitch; end_rule names what set the end: \
+knee is the note-off knee; no_knee is 50 ms before the list end for a note the envelope layer read \
+without a knee; unread is the same cut for a note the envelope layer skipped, with no pad end; a \
+line is mono when the voices layer reads at most one voice at a time or counts none, unless the \
+notes step ran with --profile pad; pad is, for a note of a polyphonic line, where its amp proxy falls 20 dB below its \
+peak plus its sustain level, first after its knee or its peak, or, for a note the envelope layer \
+skipped, where its full-band level falls 20 dB below the median of the last 30 % of its held part, \
+from the first frame within 1 dB of its peak to 25 ms before its list end, first after its peak, \
+both searched no later than the list end; minimum is the \
+decoder's minimum length at the tempo by the BPM rule, when a knee, no-knee or pad cut would go \
+below it, and a note the list gives shorter keeps its length; next_note is the next note-on of a \
+mono line, which the minimum does not hold back; glide is 5 ms after the next note-on, rounded up \
+to whole ticks, at a glide join of a mono line, whose later note starts at the glide's start or at \
+its own onset, whichever comes first; no end lies after the list end, except at a glide join; of \
+the notes of a mono line that start on one tick only one stays, and dropped counts the others: a \
+note without the octave flag before one with it, then the longer, then the lower key; level_db is \
+the note's full-band level, as level_spread_db defines it, the highest of the notes a drop merged, \
+or, when that span holds no frame, the same level from its start to its end before the joins and \
+cuts of a mono line, on a mono line no later than the next later onset; \
+velocity is level when level_spread_db exceeds 3 dB: \
+the loudest note gets 127 and a note d dB under it round(127 * 10^(-d / 40)), at least 1, and a note \
+without a level 100; else constant, 100 for every note; octave_uncertain is the transcriber's \
+octave flag, null when none ran; bend_events counts the pitch bends: on a mono line, a note whose \
+f0 contour leaves its key by 50 cents or more, of one sign, over adjacent counted frames that span \
+the tracker's reach of the note, a quarter frame plus one period, outside every counted glide, drop \
+and vibrato span, gets a bend at each counted contour frame, clamped to 2 semitones, at the frame's audio time, its \
+track time less the track's lag of a quarter frame less half a period; a frame counts only when \
+what it reads, from a quarter frame before it to one period after it, lies inside the note's list \
+onset and end, each one model frame of 11.6 ms inward, and outside every other note of the list; \
+the bend is centred again at the note's end or the next note-on, whichever comes \
+first; a host must set a bend range of 2 semitones";
+
 /// Renders the report of a stem as pretty-printed JSON with a final
 /// newline. The same stem always gives the same bytes.
 ///
-/// `source` is the stem's file name without its folder, `tempo` the
+/// `source` is the stem's file name without its folder and the SHA-256 of
+/// the file's bytes in lower-case hex, `tempo` the
 /// given and refined tempo, `transcription` the record of the
 /// transcriber that gave the notes, or `None` when none ran, and
-/// `layers` the pitch and envelope layers.
+/// `notes` the final note list that `notes.mid` holds, or `None` without
+/// notes, and `layers` the pitch, envelope and voices layers with the
+/// mapper's output for them, which each group splits by its name.
 ///
 /// # Errors
 ///
@@ -50,20 +98,22 @@ pub fn layers_json(
     stem: &Stem,
     descriptors: &Descriptors,
     synth: Synth,
-    source: &str,
+    (source, source_sha256): (&str, &str),
     tempo: &Tempo,
-    transcription: Option<&TranscriptionRecord>,
-    (pitch, envelope, voices): (&PitchLayer, &EnvelopeLayer, &VoicesLayer),
+    (transcription, notes): (Option<&TranscriptionRecord>, Option<&FinalNotes>),
+    ((pitch, envelope, voices), mapped): ((&PitchLayer, &EnvelopeLayer, &VoicesLayer), &Mapped),
 ) -> Result<String, serde_json::Error> {
     let report = Layers {
         schema: SCHEMA,
         source,
+        source_sha256,
         synth,
         stem: StemGroup::new(stem, descriptors, tempo),
         transcription,
-        pitch: PitchGroup::new(pitch),
-        voices: VoicesGroup::new(voices),
-        envelope: EnvelopeGroup::new(envelope),
+        notes: notes.map(NotesGroup::new),
+        pitch: PitchGroup::new(pitch, Mapping::of(mapped, "pitch")),
+        voices: VoicesGroup::new(voices, Mapping::of(mapped, "voices")),
+        envelope: EnvelopeGroup::new(envelope, Mapping::of(mapped, "envelope")),
         conventions: Conventions::new(descriptors.frame_len),
     };
     let mut text = serde_json::to_string_pretty(&report)?;
@@ -76,25 +126,138 @@ struct Layers<'a> {
     schema: &'static str,
     /// The file name of the stem, without its folder.
     source: &'a str,
+    /// The SHA-256 of the stem file's bytes, which tells apart two stems
+    /// of one file name.
+    source_sha256: &'a str,
     synth: Synth,
     stem: StemGroup<'a>,
     /// The transcriber's model and settings, `null` when none ran.
     transcription: Option<&'a TranscriptionRecord>,
+    /// The final note list of `notes.mid`, `null` without notes.
+    notes: Option<NotesGroup>,
     pitch: PitchGroup<'a>,
     voices: VoicesGroup<'a>,
     envelope: EnvelopeGroup<'a>,
     conventions: Conventions,
 }
 
-/// The envelope layer as a layer group. The mapping step fills
-/// `suggested_edits`; until then the list is empty.
+/// The final note list: the notes of `notes.mid` and how each was written.
+#[derive(Serialize)]
+struct NotesGroup {
+    file: &'static str,
+    ticks_per_beat: u16,
+    velocity: &'static str,
+    bend_events: usize,
+    dropped: usize,
+    list: Vec<FinalRecord>,
+}
+
+#[derive(Serialize)]
+struct FinalRecord {
+    onset_s: Seconds,
+    end_s: Seconds,
+    list_onset_s: Seconds,
+    list_end_s: Seconds,
+    key: u8,
+    velocity: u8,
+    end_rule: &'static str,
+    level_db: Option<Decibels>,
+    octave_uncertain: Option<bool>,
+}
+
+impl NotesGroup {
+    fn new(notes: &FinalNotes) -> Self {
+        Self {
+            file: NOTES_FILE,
+            ticks_per_beat: TICKS_PER_BEAT,
+            velocity: if notes.level_velocity {
+                "level"
+            } else {
+                "constant"
+            },
+            bend_events: notes.bends.len(),
+            dropped: notes.dropped,
+            list: notes
+                .notes
+                .iter()
+                .map(|n| FinalRecord {
+                    onset_s: notes.seconds(n.start),
+                    end_s: notes.seconds(n.end),
+                    list_onset_s: n.list_onset,
+                    list_end_s: n.list_end,
+                    key: n.key,
+                    velocity: n.velocity.get(),
+                    end_rule: n.end_rule.name(),
+                    level_db: n.level,
+                    octave_uncertain: n.octave_uncertain,
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The envelope layer as a layer group, with the mapper's edits for it.
 #[derive(Serialize)]
 struct EnvelopeGroup<'a> {
     values: Option<EnvelopeValues<'a>>,
     confidence: &'a Confidence<NoSpread>,
     flags: EnvelopeFlags,
     needs_render: bool,
-    suggested_edits: [(); 0],
+    #[serde(flatten)]
+    mapping: Mapping<'a>,
+}
+
+/// The mapper's output for one group: the edits whose reason names it and
+/// the misses whose field lies in it.
+#[derive(Serialize)]
+struct Mapping<'a> {
+    suggested_edits: Vec<EditRecord<'a>>,
+    unrepresentable: Vec<Miss<'a>>,
+}
+
+/// An edit-list record with what the mapper knows of it: an interim law
+/// and the confidence, which a route cannot recover from the registry.
+#[derive(Serialize)]
+struct EditRecord<'a> {
+    #[serde(flatten)]
+    edit: &'a Edit,
+    uncalibrated: bool,
+    confidence: Level,
+}
+
+/// An `unrepresentable` entry with its residual.
+#[derive(Serialize)]
+struct Miss<'a> {
+    #[serde(flatten)]
+    entry: &'a Unrepresentable,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    residual: Option<f64>,
+}
+
+impl<'a> Mapping<'a> {
+    fn of(mapped: &'a Mapped, group: &str) -> Self {
+        Self {
+            suggested_edits: mapped
+                .edits
+                .iter()
+                .filter(|edit| edit.edit.reason.as_deref() == Some(group))
+                .map(|edit| EditRecord {
+                    edit: &edit.edit,
+                    uncalibrated: edit.uncalibrated,
+                    confidence: edit.confidence,
+                })
+                .collect(),
+            unrepresentable: mapped
+                .unrepresentable
+                .iter()
+                .filter(|entry| group_of(&entry.field) == Some(group))
+                .map(|entry| Miss {
+                    entry,
+                    residual: entry.residual(),
+                })
+                .collect(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -136,7 +299,7 @@ struct NoteRecord {
 }
 
 impl<'a> EnvelopeGroup<'a> {
-    fn new(layer: &'a EnvelopeLayer) -> Self {
+    fn new(layer: &'a EnvelopeLayer, mapping: Mapping<'a>) -> Self {
         let pump = layer.pump.as_ref();
         Self {
             values: layer.confidence.is_estimate().then(|| EnvelopeValues {
@@ -173,7 +336,7 @@ impl<'a> EnvelopeGroup<'a> {
             confidence: &layer.confidence,
             flags: layer.flags,
             needs_render: false,
-            suggested_edits: [],
+            mapping,
         }
     }
 }
@@ -191,15 +354,15 @@ impl NoteRecord {
     }
 }
 
-/// The voices layer as a layer group. The mapping step fills
-/// `suggested_edits` in a later release; until then the list is empty.
+/// The voices layer as a layer group, with the mapper's edits for it.
 #[derive(Serialize)]
 struct VoicesGroup<'a> {
     values: Option<VoicesValues<'a>>,
     confidence: &'a Confidence<NoSpread>,
     flags: VoicesFlags,
     needs_render: bool,
-    suggested_edits: [(); 0],
+    #[serde(flatten)]
+    mapping: Mapping<'a>,
 }
 
 /// The voices layer reads no flags yet.
@@ -207,7 +370,7 @@ struct VoicesGroup<'a> {
 struct VoicesFlags {}
 
 impl<'a> VoicesGroup<'a> {
-    fn new(layer: &'a VoicesLayer) -> Self {
+    fn new(layer: &'a VoicesLayer, mapping: Mapping<'a>) -> Self {
         Self {
             values: layer.confidence.is_estimate().then(|| VoicesValues {
                 mono: layer.mono,
@@ -218,7 +381,7 @@ impl<'a> VoicesGroup<'a> {
             confidence: &layer.confidence,
             flags: VoicesFlags {},
             needs_render: false,
-            suggested_edits: [],
+            mapping,
         }
     }
 }
@@ -254,19 +417,19 @@ impl<'a> JoinRecord<'a> {
     }
 }
 
-/// The pitch layer as a layer group. The mapping step fills
-/// `suggested_edits` in a later release; until then the list is empty.
+/// The pitch layer as a layer group, with the mapper's edits for it.
 #[derive(Serialize)]
 struct PitchGroup<'a> {
     values: Option<PitchValues<'a>>,
     confidence: &'a Confidence<NoSpread>,
     flags: PitchFlags,
     needs_render: bool,
-    suggested_edits: [(); 0],
+    #[serde(flatten)]
+    mapping: Mapping<'a>,
 }
 
 impl<'a> PitchGroup<'a> {
-    fn new(layer: &'a PitchLayer) -> Self {
+    fn new(layer: &'a PitchLayer, mapping: Mapping<'a>) -> Self {
         Self {
             values: layer.confidence.is_estimate().then(|| PitchValues {
                 glides: layer.glides.iter().map(GlideRecord::of).collect(),
@@ -276,7 +439,7 @@ impl<'a> PitchGroup<'a> {
             confidence: &layer.confidence,
             flags: layer.flags,
             needs_render: false,
-            suggested_edits: [],
+            mapping,
         }
     }
 }
@@ -550,6 +713,7 @@ struct Conventions {
     tail: &'static str,
     level_spread_db: &'static str,
     pump: &'static str,
+    notes: &'static str,
 }
 
 impl Conventions {
@@ -558,8 +722,10 @@ impl Conventions {
             frame_size,
             statistics: STATISTICS_CONVENTION,
             spectral: "magnitude weights for shape, power for band shares; periodic Hann frames \
-of frame_size samples, hop frame_size / 4, centred and zero-padded; frame_size is 8192 when the \
-note list has a median f0 below 100 Hz, else 4096, and 4096 without a note list",
+of frame_size samples, hop frame_size / 4, centred and zero-padded; at 44.1 kHz frame_size is \
+8192 when the note list has a median f0 below 100 Hz, else 4096, and 4096 without a note list; at \
+another rate it is the power of two nearest, in log, to that length times the rate over 44100 Hz, \
+the same at 32 and 48 kHz and twice it at 88.2 and 96 kHz",
             bpm: "the tempo of the beat grid and of every later step: bpm_refined when its \
 confidence is high, else bpm_given",
             bpm_given: "given by --bpm",
@@ -597,6 +763,7 @@ audio time from the start of the stem",
             tail: TAIL_CONVENTION,
             level_spread_db: LEVEL_SPREAD_CONVENTION,
             pump: PUMP_CONVENTION,
+            notes: NOTES_CONVENTION,
         }
     }
 }

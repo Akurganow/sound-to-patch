@@ -13,11 +13,14 @@ one tags or uploads by hand.
    the last tag:
    - a `feat` commit bumps the minor version;
    - a `fix` commit bumps the patch version;
-   - a breaking change (`!` after the type or scope, or a `BREAKING CHANGE:`
-     footer) bumps the major version, and the minor version while the
-     project is below 1.0;
    - any other type alone bumps nothing. The job ends green and the change
-     ships with the next release.
+     ships with the next release;
+   - a breaking change (`!` after the type or scope) bumps nothing more
+     while the project is below 1.0: `feat!` bumps the minor version,
+     `fix!` the patch version, and `chore!` nothing. From 1.0 on, a commit
+     of any type with `!`, or with a body line such as
+     `BREAKING CHANGE: the flag is gone` or `BREAKING-CHANGE: ...`, bumps
+     the major version.
 3. A bump runs `cargo xtask set-version` as its pre-bump hook, which
    writes the version into `Cargo.toml`, `Cargo.lock` and
    `fuzz/Cargo.lock`. Cog then updates `CHANGELOG.md` and creates the
@@ -29,7 +32,7 @@ one tags or uploads by hand.
    read it.
 5. The tag starts the publish workflow. It stops unless the tag is
    `vX.Y.Z` and its commit is on `main`. It builds the macOS arm64
-   binary, the universal plug-in host, the man page, the shell
+   binary, the universal plug-in host, the man pages, the shell
    completions and `THIRD-PARTY-LICENSES.html`. It checks that the host
    holds both slices and that both binaries print the tag's version. The
    host's x86_64 slice runs only where the runner has Rosetta; without
@@ -43,9 +46,10 @@ one tags or uploads by hand.
 The version commit starts the CI workflow again. The `release` job skips a
 commit whose subject starts with `chore(version)`, so the loop stops there.
 
-The `test` job runs `cargo xtask check-fuzz-lock`, which fails when
-`Cargo.lock` and `fuzz/Cargo.lock` name different versions of the
-library or its core.
+The `test` job runs the xtask test
+`the_fuzz_lock_names_the_workspace_version`, which fails when `Cargo.lock`
+and `fuzz/Cargo.lock` name different versions of the library or its core.
+`cargo xtask check-fuzz-lock` runs the same check locally.
 
 ## The release archive
 
@@ -55,7 +59,9 @@ library or its core.
 - `sound-to-patch-host`, the plug-in host that `render` starts, a
   universal binary for Apple silicon and Intel: Vital 1.0.7 holds Intel
   code only, so the host runs as Intel under Rosetta for it;
-- `man/sound-to-patch.1`;
+- `man/`, one page per command: `sound-to-patch.1` and
+  `sound-to-patch-<subcommand>.1` for each subcommand, such as
+  `sound-to-patch-analyze.1` and `sound-to-patch-preset-apply.1`;
 - `completions/` for bash, zsh and fish;
 - `THIRD-PARTY-LICENSES.html`;
 - `LICENSE`.
@@ -81,5 +87,11 @@ failed.
   publish run, or start the publish workflow by hand with the tag name.
   It skips a release that already exists. Never delete and re-create a
   tag.
-- **The push of the version commit fails** because `main` moved on. The
-  run of the newer commit releases both.
+- **Two merges land close together.** The `release` job first checks
+  that `main` still points at the commit its run tested. When another
+  merge, or the version commit of its release, landed in between, the job
+  ends green with a notice, and the run of the newer commit releases both.
+  The same notice ends the job when its push fails because `main` moved
+  during the job. A push that fails while `main` is unchanged stays red:
+  re-run the job. When the newer run fails a check, nothing is released
+  until a later merge passes or its failed jobs are re-run.

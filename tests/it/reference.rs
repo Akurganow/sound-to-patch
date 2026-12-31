@@ -137,14 +137,12 @@ fn a_measure_outside_the_fixed_list_fails() {
 
 fn examples(synth: Synth) -> Vec<PathBuf> {
     let dir = Path::new(REFERENCE).join(synth.as_str()).join("examples");
-    let mut files: Vec<PathBuf> = fs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .map(|entry| entry.unwrap().path())
-                .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut files: Vec<PathBuf> = fs::read_dir(dir).map_or_default(|entries| {
+        entries
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .collect()
+    });
     files.sort();
     files
 }

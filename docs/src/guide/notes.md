@@ -43,7 +43,10 @@ The file goes into a folder named after the stem, next to it, the same
 folder `analyze` writes into. `--out` picks another folder. Only
 `notes.mid` is replaced; nothing else in the folder changes. The file
 names its stem in its track name, so a run of another stem into the same
-folder stops unless you pass `--out` or `--force`.
+folder stops unless you pass `--out` or `--force`. After `analyze`, the
+folder's `layers.json` describes the final `notes.mid`, so `notes` stops
+there too: `--out` writes the first list elsewhere, and `--force`
+replaces the final notes and removes the report that described them.
 
 Each line names one step:
 
@@ -160,5 +163,7 @@ message names the stem and suggests a profile. Only digital silence,
 every sample exactly 0, is sure to give no note: the guard gate is
 relative to the loudest passage, so a file of DC alone or of faint hiss
 gives notes. A folder that
-holds the report of another stem stops the run unless you pass `--out` or
-`--force`.
+holds the report of another stem, or of a stem of the same name with other
+content,
+stops the run unless you pass `--out` or `--force`. A failed write leaves
+the folder as it was.
