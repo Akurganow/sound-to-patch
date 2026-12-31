@@ -138,7 +138,7 @@ joins when its adapter is complete.
   built-in template, the writers of routes, wavetables and LFO shapes, the
   capabilities, the laws that span controls and the layer map of its
   controls. `serum2` is the Serum 2 adapter, so far the reader that takes
-  a `.SerumPreset` file apart.
+  a `.SerumPreset` file apart and decodes its settings into a tree.
 - `render`: rendering a preset and its notes to audio. `recipe` holds the
   versioned render recipe and the tail rule that sets the clip length,
   `fake` a seeded additive synth that stands in for a plug-in in tests,
