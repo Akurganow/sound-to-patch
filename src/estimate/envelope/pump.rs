@@ -645,7 +645,7 @@ fn dips(curve: &[f64], depth: f64) -> usize {
 ///   search. The beat test wins instead when it passes and the line drifts a
 ///   full cycle or more: a level step in the longest run, such as a held part
 ///   that runs past its note-off into silence, moves the line of a duck on the
-///   tempo by 50 to 220 cents.
+///   tempo by 50 to 200 cents.
 /// - `Beat`: the curve dips by [`PUMP_MIN`] or more, once per beat, and
 ///   falls into its dip within [`FALL_MAX`] bins, and at least
 ///   [`PHASE_SHARE`] of the beats fall by [`PHASE_DEPTH`] of its depth
@@ -947,8 +947,7 @@ mod tests {
         };
         assert_eq!(read(Some(0.99)), PumpLock::Free);
         assert_eq!(read(Some(1.0)), PumpLock::Beat);
-        // The bound is one cycle, not two: a gate 5 % off over 32 beats drifts
-        // 1.6 cycles and strips.
+        // The bound is one cycle, not two.
         assert_eq!(read(Some(1.6)), PumpLock::Beat);
         // A curve that fails the beat test stays free however far it drifts.
         let rising = [ramp.iter().map(|v| v - 6.0).collect(), ramp].concat();

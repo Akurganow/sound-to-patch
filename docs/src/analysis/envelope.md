@@ -544,8 +544,8 @@ notes [fact].
   The first read's strips on gates come from their own lock on the grid.
   A gate up to 2.5 % off strips either way; see Limits [synthetic].
 
-  On a seeded sample of 9880 of these signals, which keeps every value of every
-  axis, the drift rule of the `free` lock below changes no strip [synthetic].
+  Each of these signals holds one chord without a break, so the drift rule of the
+  `free` lock below changes no strip on them [fact].
 - `pump_depth_db` is minus the curve's minimum [fact].
 - `pump_recovery_s` is the time from the minimum until the curve comes
   back within 1.5 dB, going on over the beat's wrap, so a duck that sits
@@ -587,12 +587,20 @@ notes [fact].
    level step in the longest run moves the line of a duck on the tempo
    without setting it apart [synthetic]. On a mono bass line at 175 BPM
    under a 5 dB pump, where held parts ran past their note-offs into
-   silence, the beat's line read 53 to 223 cents off. The pump stripped on
+   silence, the beat's line read 50 to 200 cents off. The pump stripped on
    386 of 500 signals with long notes and 389 with medium ones; with this
-   rule, on 474 and 406 [synthetic]. A duck 3 to 5 % off the tempo over one
-   run of 10 to 16 beats drifts under a cycle, so it stays free [fact]. On
-   8880 generated tremolos, gates, ramps and ducks at 0.28 to 9.6 times the
-   beat rate at 128 BPM, the rule turns no free read [synthetic].
+   rule, on 474 and 406 [synthetic].
+
+   Over one run without a break, a line that drifts a cycle is one the run
+   sets apart, so the rule turns a free read only over separate notes: a duck
+   3 to 5 % off the tempo under one held chord stays free [fact]. Over 6 to 14
+   notes of 1.5 to 6 beats, each with a rest after it, at 90 to 175 BPM and 3
+   to 12 dB [synthetic]:
+
+   | Modulation | Signals | Strips without the rule | With it |
+   | :-- | :-- | :-- | :-- |
+   | Duck on the tempo | 2000 | 910 | 1165 |
+   | Tremolo, gate or ramp off the beat, 0.6 to 16 Hz: a strip is false | 8000 | 23 | 39 |
 3. `beat`: the curve dips 3 dB or more in one run of bins half its depth
    down, and falls into its dip within 8 bins, reading on into the beat
    before and not round the beat's wrap. The odd beats and the even beats
@@ -776,7 +784,7 @@ chord's beating moves the crossing [synthetic].
 
   Early counts the knees over 15 ms early, where both commits read a knee; one medium
   note loses its knee. On long notes the worse notes add 1.9 s of error and the better
-  ones remove 6.9 s. The 87 long-note signals that strip now and did not before read a
+  ones remove 6.9 s. The 88 long-note signals that strip now and did not before read a
   mean error of 28.4 ms, against 37.2 ms before. Two of their notes read right before
   and 0.72 and 1.04 s late now; the second reads as late dry [synthetic]. The long
   notes' late share falls from 5.2 % to 4.6 % [synthetic].
@@ -920,6 +928,10 @@ chord's beating moves the crossing [synthetic].
   the beat; the drift rule of the `free` lock then leaves it free [fact]. On the
   mono bass line at 175 BPM under a 5 dB pump, 26 of 500 long-note signals stay
   unstripped so [synthetic].
+- Over separate notes, each run can be too short to set a tremolo off the beat
+  apart, and the drift rule then strips it as a pump [fact]. A 12 Hz sine 6 dB deep
+  at 128 BPM, over 12 notes of 2.25 beats that start 3 beats apart, strips on 33 of
+  40 signals, and their mean knee error rises from 22.8 to 24.1 ms [synthetic].
 - The depth reads shallow, and the bias depends on the shape: an 18 dB duck
   reads up to 11.8 dB short in the set of Depth bias. On the noiseless chords
   of the 123,840 signals, on the tempo, with releases of 80 ms or more, it
@@ -934,8 +946,8 @@ chord's beating moves the crossing [synthetic].
   its held part to its list end, across any silence after its note-off
   [fact]. On the mono bass line at 175 BPM under a 5 dB pump, with medium
   notes and list ends past the next onset, 94 of 500 signals stay unstripped
-  [synthetic]. The silent beats put -89 to -180 dB into the curves of the odd
-  or the even beats, which then fail the beat test [synthetic].
+  [synthetic]. On 70 of them the silent beats put -71 to -184 dB into the curve of
+  the odd or the even beats, which then fails the beat test [synthetic].
 - The search takes the deepest fold, so a second modulation near the tempo
   can take it [fact]. Under a duck on the tempo, a deeper second duck 0.5 to
   2.5 % off took 53 of 64 locks, and a shallower sine, duck or gate took 15
