@@ -32,9 +32,9 @@ const FILE_TYPE: &str = "SerumPreset";
 
 const PASS_A_PRESET: &str = "Pass a .SerumPreset file saved by Serum 2";
 
-const SAVE_AGAIN: &str = "The file is cut short or damaged; save it again from Serum 2";
+pub(super) const SAVE_AGAIN: &str = "The file is cut short or damaged; save it again from Serum 2";
 
-const NEWER_BUILD: &str =
+pub(super) const NEWER_BUILD: &str =
     "A newer Serum 2 build may have written it; pass a preset saved by build 2.1.4 or older";
 
 /// A `.SerumPreset` file taken apart.
@@ -116,7 +116,7 @@ pub fn read_header(bytes: &[u8]) -> Result<Header, FormatError> {
     Ok(header)
 }
 
-fn read_error(cause: impl Into<String>, fix: &str) -> FormatError {
+pub(super) fn read_error(cause: impl Into<String>, fix: &str) -> FormatError {
     FormatError::new("cannot read the .SerumPreset file", cause, fix)
 }
 

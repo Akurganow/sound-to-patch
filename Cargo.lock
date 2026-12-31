@@ -2116,6 +2116,7 @@ dependencies = [
  "basic-pitch-rs",
  "biquad",
  "chordparser",
+ "ciborium",
  "clap",
  "colorous",
  "criterion",
