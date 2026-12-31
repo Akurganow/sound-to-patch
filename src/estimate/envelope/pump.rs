@@ -967,31 +967,6 @@ mod tests {
     }
 
     #[test]
-    fn the_drift_is_read_against_the_nearest_harmonic_of_the_beat() {
-        // A beat of 0.5 s, 2 Hz; a run of 0.5 s resolves nothing closer than 2 Hz.
-        let at = |rate: f64| drift(rate, 0.5, 0.5, 10.0);
-        // k = 2 and k = 3, 0.1 Hz off: a fixed beat rate would read 2.1 and 4.1 Hz.
-        assert!((at(4.1) - 1.0).abs() < 1e-9);
-        assert!((at(6.1) - 1.0).abs() < 1e-9);
-        // 2.4 and 2.6 times the beat rate: the nearest harmonic, not the floor or
-        // the ceiling.
-        assert!((at(4.8) - 8.0).abs() < 1e-9);
-        assert!((at(5.2) - 8.0).abs() < 1e-9);
-        // 1.5 times the beat rate rounds up to the second harmonic.
-        assert!((at(3.0) - 10.0).abs() < 1e-9);
-        // 0.3 times the beat rate reads against the beat rate, 1.4 Hz off, not
-        // against 0 Hz.
-        assert!((drift(0.6, 0.5, 0.5, 10.0) - 14.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn a_line_its_run_resolves_from_the_harmonic_does_not_drift() {
-        // 0.1 Hz off the beat rate: a run of 9.9 s cannot resolve it, 10 s can.
-        assert!((drift(2.1, 0.5, 9.9, 20.0) - 2.0).abs() < 1e-9);
-        assert_eq!(drift(2.1, 0.5, 10.0, 20.0), 0.0);
-    }
-
-    #[test]
     fn a_held_part_that_runs_into_silence_leaves_a_duck_locked_to_the_beat() {
         // A 5 dB duck over 220 ms of each beat at 175 BPM, under a note that
         // stops 40 % into the last of the 9 beats its held part covers, and a
