@@ -779,14 +779,18 @@ chord's beating moves the crossing [synthetic].
   | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
   | 1.37 to 2.74 s, under the pump | 386 to 474 | 155 to 104 | 7 | 81 | 35.1 to 33.7 ms | 150 to 148 |
   | 0.34 to 1.37 s, under the pump | 389 to 406 | 232 to 217 | 0 | 11 | 12.6 to 12.4 ms | 36 to 36 |
+  | 1.37 to 2.74 s, 8 dB, list ends 5 ms past the next onset | 283 to 493 | 285 to 123 | 22 | 237 | 33.9 to 20.4 ms | 113 to 82 |
+  | 1.37 to 2.74 s, 12 dB, list ends 5 ms past the next onset | 263 to 498 | 479 to 245 | 63 | 273 | 46.4 to 21.6 ms | 152 to 77 |
+  | 1.37 to 2.74 s, 24 dB | 271 to 498 | 467 to 82 | 228 | 466 | 130.2 to 97.5 ms | 520 to 479 |
   | Dry | 0 to 0 | unchanged | 0 | 0 | unchanged | unchanged |
 
   Early counts the knees over 15 ms early, where both commits read a knee; one medium
-  note loses its knee. On long notes the worse notes add 1.9 s of error and the better
-  ones remove 6.9 s. The 88 long-note signals that strip now and did not before read a
-  mean error of 28.4 ms, against 37.2 ms before. Two of their notes read right before
-  and 0.72 and 1.04 s late now; the second reads as late dry [synthetic]. The long
-  notes' late share falls from 5.2 % to 4.6 % [synthetic].
+  note and 29 notes at 24 dB lose their knee. At 24 dB the knees over 15 ms late rise
+  from 1021 to 1186 of 3496. On the long notes at 5 dB the worse notes add 1.9 s of
+  error and the better ones remove 6.9 s. The 88 long-note signals that strip now and
+  did not before read a mean error of 28.4 ms, against 37.2 ms before. Two of their
+  notes read right before and 0.72 and 1.04 s late now; the second reads as late dry
+  [synthetic]. The long notes' late share falls from 5.2 % to 4.6 % [synthetic].
 - A next note's band rings ahead of its attack, and the 10 ms before the stop can read
   that ring over a fiftieth of the hold, with or without a pump [synthetic]. Then the
   knee takes the next note's corner: on the long dry notes of that bass line, 188 of
@@ -930,7 +934,8 @@ chord's beating moves the crossing [synthetic].
 - Over separate notes, each run can be too short to set a tremolo off the beat
   apart, and the drift rule then strips it as a pump [fact]. A 12 Hz sine 6 dB deep
   at 128 BPM, over 12 notes of 2.25 beats that start 3 beats apart, strips on 33 of
-  40 signals, and their mean knee error rises from 22.8 to 24.1 ms [synthetic].
+  40 signals: 55 of their 330 knees are lost and 20 others read, and the mean knee
+  error of the rest rises from 22.8 to 24.1 ms [synthetic].
 - The depth reads shallow, and the bias depends on the shape: an 18 dB duck
   reads up to 11.8 dB short in the set of Depth bias. On the noiseless chords
   of the 123,840 signals, on the tempo, with releases of 80 ms or more, it
