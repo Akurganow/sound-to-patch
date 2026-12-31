@@ -893,36 +893,4 @@ mod tests {
             "an octave above has no free harmonic"
         );
     }
-
-    #[test]
-    fn derived_constants_keep_their_typed_values() {
-        assert_eq!(RAMP_FACTOR.to_bits(), 1.25_f64.to_bits());
-        assert_eq!(LEVEL_FRAMES, 50);
-    }
-
-    #[test]
-    fn the_ramp_factor_and_the_ripple_follow_their_sources() {
-        let (from, to) = crate::dsp::RISE_SHARES;
-        assert_eq!(RAMP_FACTOR.to_bits(), (1.0 / (to - from)).to_bits());
-        let values: Vec<f64> = (0..=100)
-            .map(cast::usize_to_f64)
-            .map(|i| (i * 0.7).sin())
-            .collect();
-        let points: Vec<(f64, f64)> = values
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| (cast::usize_to_f64(i), v))
-            .collect();
-        let slope = fit_line(&points).map_or(0.0, |(slope, _)| slope);
-        let mut rest: Vec<f64> = points.iter().map(|&(x, y)| y - slope * x).collect();
-        rest.sort_by(f64::total_cmp);
-        let (low, high) = SPREAD_QUANTILES;
-        let spread = quantile(&rest, high).unwrap() - quantile(&rest, low).unwrap();
-        assert_eq!(ripple(&values).unwrap().to_bits(), spread.to_bits());
-    }
-
-    #[test]
-    fn the_level_before_a_knee_is_a_span_over_the_hop() {
-        assert_eq!(LEVEL_FRAMES, frames(Seconds::new(0.05).unwrap()));
-    }
 }

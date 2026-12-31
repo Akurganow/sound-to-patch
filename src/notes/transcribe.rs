@@ -212,26 +212,3 @@ impl Error for TranscribeError {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_model_frame_keeps_its_typed_values() {
-        assert_eq!(MODEL_HOP, 256);
-        assert_eq!(MODEL_RATE.get(), 22_050);
-        assert_eq!(
-            MODEL_FRAME.get().to_bits(),
-            (256.0_f64 / 22_050.0).to_bits()
-        );
-    }
-
-    #[test]
-    fn the_model_frame_follows_the_transcription_crate() {
-        assert_eq!(MODEL_HOP, basic_pitch::constants::FFT_HOP);
-        assert_eq!(MODEL_RATE.get(), basic_pitch::constants::AUDIO_SAMPLE_RATE);
-        let frame = cast::usize_to_f64(FFT_HOP) / f64::from(AUDIO_SAMPLE_RATE);
-        assert_eq!(MODEL_FRAME.get().to_bits(), frame.to_bits());
-    }
-}

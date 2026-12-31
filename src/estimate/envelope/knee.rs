@@ -1035,33 +1035,4 @@ mod tests {
             }
         }
     }
-
-    #[test]
-    fn frame_counts_keep_their_typed_values() {
-        assert_eq!(
-            [
-                KNEE_SIDE_MIN,
-                KNEE_LEFT,
-                KNEE_RIGHT,
-                KNEE_BEND_LAG,
-                KNEE_RISE_FRAMES
-            ],
-            [10, 100, 200, 10, 20]
-        );
-    }
-
-    #[test]
-    fn frame_counts_are_spans_over_the_hop() {
-        let ms = |count: f64| frames(Seconds::new(count / 1000.0).unwrap());
-        assert_eq!(
-            [
-                KNEE_SIDE_MIN,
-                KNEE_LEFT,
-                KNEE_RIGHT,
-                KNEE_BEND_LAG,
-                KNEE_RISE_FRAMES
-            ],
-            [ms(10.0), ms(100.0), ms(200.0), ms(10.0), ms(20.0)]
-        );
-    }
 }

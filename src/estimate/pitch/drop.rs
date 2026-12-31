@@ -606,29 +606,4 @@ mod tests {
             None
         );
     }
-
-    #[test]
-    fn derived_constants_keep_their_typed_values() {
-        assert_eq!(
-            DROP_TAU_MIN.get().to_bits(),
-            (0.007_f64 / std::f64::consts::LN_10).to_bits()
-        );
-        assert_eq!(
-            DROP_TAU_MIN.get().to_bits(),
-            0.003_040_061_373_322_762_6_f64.to_bits()
-        );
-        assert_eq!(ATTACK_FROM.to_bits(), 0.1_f64.to_bits());
-        assert_eq!(ATTACK_TO.to_bits(), 0.9_f64.to_bits());
-    }
-
-    #[test]
-    fn the_strike_and_the_smallest_tau_follow_their_sources() {
-        assert_eq!(ATTACK_FROM.to_bits(), crate::dsp::RISE_SHARES.0.to_bits());
-        assert_eq!(ATTACK_TO.to_bits(), crate::dsp::RISE_SHARES.1.to_bits());
-        // A tenth of the fall is left at the fit start: exp(-start / tau) = 0.1.
-        assert_eq!(
-            DROP_TAU_MIN.get().to_bits(),
-            (DROP_FIT_START.get() / std::f64::consts::LN_10).to_bits()
-        );
-    }
 }

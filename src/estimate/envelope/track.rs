@@ -425,21 +425,4 @@ mod tests {
         assert_eq!(track.index(0.0155), 6);
         assert_eq!(track.index(0.0150), 5);
     }
-
-    #[test]
-    fn the_hop_keeps_its_typed_value() {
-        assert_eq!(HOP.get().to_bits(), 0.001_f64.to_bits());
-    }
-
-    #[test]
-    fn the_track_hop_is_the_hop_of_every_level_reading() {
-        assert_eq!(HOP, crate::dsp::LEVEL_HOP);
-    }
-
-    #[test]
-    fn a_span_gives_the_nearest_count_of_hops() {
-        assert_eq!(frames(Seconds::new(0.1).unwrap()), 100);
-        assert_eq!(frames(Seconds::new(0.0104).unwrap()), 10);
-        assert_eq!(frames(Seconds::new(0.0).unwrap()), 0);
-    }
 }

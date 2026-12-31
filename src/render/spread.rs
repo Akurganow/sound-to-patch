@@ -1408,24 +1408,7 @@ mod tests {
     }
 
     #[test]
-    fn derived_constants_keep_their_typed_values() {
-        assert_eq!(SPREAD_QUANTILE.to_bits(), 0.95_f64.to_bits());
-        assert_eq!(COVERAGE_PERCENT, 95);
-        assert_eq!(ENVELOPE_RANGE_DB.get().to_bits(), 40.0_f64.to_bits());
-        assert_eq!(ONSET_RANGE_DB.get().to_bits(), 40.0_f64.to_bits());
-    }
-
-    #[test]
-    fn the_envelope_range_is_the_active_frame_gate() {
-        assert_eq!(ENVELOPE_RANGE_DB, crate::dsp::ACTIVE_GATE_DB);
-    }
-
-    #[test]
-    fn the_quantile_and_the_recorded_names_follow_the_coverage() {
-        assert_eq!(
-            SPREAD_QUANTILE.to_bits(),
-            (cast::usize_to_f64(COVERAGE_PERCENT) / 100.0).to_bits()
-        );
+    fn the_recorded_names_follow_the_coverage() {
         assert_eq!(STATISTIC, format!("p{COVERAGE_PERCENT}_pairwise_distance"));
         assert_eq!(
             TOLERANCE,

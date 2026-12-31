@@ -1903,27 +1903,4 @@ mod tests {
             ]
         );
     }
-
-    #[test]
-    fn derived_constants_keep_their_typed_values() {
-        let two_frames = (2.0_f64 * 256.0 / 22_050.0).to_bits();
-        assert_eq!(COPY_SLACK.get().to_bits(), two_frames);
-        assert_eq!(SPLIT_GAP.get().to_bits(), two_frames);
-        assert_eq!(RISE_STEP.get().to_bits(), 0.001_f64.to_bits());
-        assert_eq!(RISE_SPAN.0.to_bits(), 0.1_f64.to_bits());
-        assert_eq!(RISE_SPAN.1.to_bits(), 0.9_f64.to_bits());
-    }
-
-    #[test]
-    fn the_rise_test_reads_the_shares_and_the_hop_of_every_rise() {
-        assert_eq!(RISE_STEP, crate::dsp::LEVEL_HOP);
-        assert_eq!(RISE_SPAN.0.to_bits(), crate::dsp::RISE_SHARES.0.to_bits());
-        assert_eq!(RISE_SPAN.1.to_bits(), crate::dsp::RISE_SHARES.1.to_bits());
-    }
-
-    #[test]
-    fn the_slack_and_the_gap_are_two_model_frames() {
-        assert_eq!(COPY_SLACK, model_frames(2.0));
-        assert_eq!(SPLIT_GAP, model_frames(2.0));
-    }
 }

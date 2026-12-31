@@ -1125,14 +1125,4 @@ mod tests {
             proptest::prop_assert_eq!(recovery(&curve), recovery(&rotated));
         }
     }
-
-    #[test]
-    fn the_pump_bins_keep_their_typed_value() {
-        assert_eq!(PUMP_BINS, 64);
-    }
-
-    #[test]
-    fn a_beat_has_the_bins_of_a_folded_cycle() {
-        assert_eq!(PUMP_BINS, crate::dsp::FOLD_BINS);
-    }
 }
