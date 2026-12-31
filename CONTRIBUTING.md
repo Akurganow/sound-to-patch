@@ -82,7 +82,7 @@ commit. The check fails when:
 A section runs to the next heading of the template. Pasted output may
 hold other `## ` lines, such as the first line of `git status -sb`. The
 check reads nothing else: the `Closes` line, the summary and the checklist
-are for the reviewer. Dependabot writes its own description, so its pull
+are for the reviewer. Renovate writes its own description, so its pull
 requests get the `cog verify` title check only.
 
 ```sh
