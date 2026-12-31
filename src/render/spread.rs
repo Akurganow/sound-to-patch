@@ -40,7 +40,7 @@ use super::session::{BoxedRenderer, RESTART_AFTER, RenderOutcome, RenderSession}
 use super::{HostIdentity, Oversampling, RenderError, RenderJob, Rendered};
 use crate::audio::{Audio, AudioError, SampleRate};
 use crate::cast;
-use crate::dsp::{Summary, quantile};
+use crate::dsp::{ACTIVE_GATE_DB, Summary, quantile};
 use crate::units::{Bpm, Decibels};
 
 /// How many renders a spread takes.
@@ -53,9 +53,11 @@ pub const SPREAD_QUANTILE: f64 = 0.95;
 /// The share of clips of the same sound, in percent, that the tolerance
 /// covers.
 pub const COVERAGE_PERCENT: usize = 95;
-/// The name of the spread statistic, as the spread file records it.
+/// The name of the spread statistic, as the spread file records it. It
+/// names [`SPREAD_QUANTILE`] in percent.
 pub const STATISTIC: &str = "p95_pairwise_distance";
-/// The name of the comparison tolerance, as the spread file records it.
+/// The name of the comparison tolerance, as the spread file records it. It
+/// names [`COVERAGE_PERCENT`].
 pub const TOLERANCE: &str = "conformal_95_leave_one_out_median";
 /// A clip starts at its first sample within this many dB of its peak, so
 /// a lead-in of silence or latency does not count.
@@ -63,8 +65,8 @@ pub const ONSET_RANGE_DB: Decibels = Decibels::from_const(40.0);
 /// The envelope frames per second: one frame is 10 ms.
 pub const ENVELOPE_FRAMES_PER_S: u32 = 100;
 /// The envelope distance counts the frames within this many dB of the
-/// loudest frame of either clip.
-pub const ENVELOPE_RANGE_DB: Decibels = Decibels::from_const(40.0);
+/// loudest frame of either clip: the gate of an active frame.
+pub const ENVELOPE_RANGE_DB: Decibels = ACTIVE_GATE_DB;
 /// The floor of a tolerance in dB: a level difference below it counts as
 /// none.
 pub const LEVEL_FLOOR_DB: f64 = 0.01;
@@ -1403,5 +1405,15 @@ mod tests {
         .unwrap();
         let error = compare(&other, &renders, &rows).unwrap_err();
         assert!(matches!(error, SpreadError::SampleRate { .. }), "{error}");
+    }
+
+    #[test]
+    fn the_recorded_names_follow_the_quantile_and_the_coverage() {
+        let quantile = cast::round_to_usize(SPREAD_QUANTILE * 100.0).unwrap();
+        assert_eq!(STATISTIC, format!("p{quantile}_pairwise_distance"));
+        assert_eq!(
+            TOLERANCE,
+            format!("conformal_{COVERAGE_PERCENT}_leave_one_out_median")
+        );
     }
 }
