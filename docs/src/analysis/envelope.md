@@ -264,8 +264,8 @@ on the linear amplitude of the amp proxy, from the first frame within
     back by under a quarter there while the stripped level comes back by more: under a
     12 dB pump with list ends 5 ms past the next onset, 2 of 2137 notes then read about
     0.5 s late [synthetic].
-  - Notes on the signals that strip, against the same signals generated dry, mean
-    error and notes over 150 ms off [synthetic]:
+  - Notes on the signals that strip at commit 4cf3326, against the same signals
+    generated dry, mean error and notes over 150 ms off [synthetic]:
 
     | Pump, notes, list end past the next onset | Notes | Dry | Test on the stripped level | This rule |
     | :-- | :-- | :-- | :-- | :-- |
@@ -543,6 +543,9 @@ notes [fact].
 
   The first read's strips on gates come from their own lock on the grid.
   A gate up to 2.5 % off strips either way; see Limits [synthetic].
+
+  Each of these signals holds one chord without a break, so the drift rule of the
+  `free` lock below changes no strip on them [fact].
 - `pump_depth_db` is minus the curve's minimum [fact].
 - `pump_recovery_s` is the time from the minimum until the curve comes
   back within 1.5 dB, going on over the beat's wrap, so a duck that sits
@@ -570,7 +573,33 @@ notes [fact].
    lies 50 cents or more from every division of the grid [fact]. That
    holds 3 % off the tempo, and over a short span from 2.5 %, where the
    line reads 50 to 52 cents [synthetic]. The period search then decides,
-   as above [fact].
+   as above [fact]. A free line loses to a beat test that passes when both
+   hold [fact, proposal for one cycle]:
+   - The longest run, the span the line is read on, does not set the line
+     apart from the nearest harmonic of the beat: it holds under one cycle
+     of their difference.
+   - From the first counted beat to the end of the last, gaps included, the
+     line would drift a full cycle or more against that harmonic.
+
+   A line that its run sets apart lies off the beat, and a fold on the beat
+   is chance: a 12 Hz tremolo 3 dB deep over 12 beats at 128 BPM folds into
+   a 3.0 dB dip that passes the beat test, and stays free [synthetic]. A
+   level step in the longest run moves the line of a duck on the tempo
+   without setting it apart [synthetic]. On a mono bass line at 175 BPM
+   under a 5 dB pump, where held parts ran past their note-offs into
+   silence, the beat's line read 50 to 223 cents off. The pump stripped on
+   386 of 500 signals with long notes and 389 with medium ones; with this
+   rule, on 474 and 406 [synthetic].
+
+   Over one run without a break, a line that drifts a cycle is one the run
+   sets apart, so the rule turns a free read only over separate notes [fact].
+   Over 6 to 14 notes of 1.5 to 6 beats, each with a rest after it, at 90 to
+   175 BPM and 3 to 12 dB [synthetic]:
+
+   | Modulation | Signals | Strips without the rule | With it |
+   | :-- | :-- | :-- | :-- |
+   | Duck on the tempo | 2000 | 910 | 1165 |
+   | Tremolo, gate or ramp off the beat, 0.6 to 16 Hz: a strip is false | 8000 | 23 | 39 |
 3. `beat`: the curve dips 3 dB or more in one run of bins half its depth
    down, and falls into its dip within 8 bins, reading on into the beat
    before and not round the beat's wrap. The odd beats and the even beats
@@ -715,8 +744,8 @@ chord's beating moves the crossing [synthetic].
 
   | Recipe | Notes | Worse | Better |
   | :-- | :-- | :-- | :-- |
-  | Mono bass line at 175 BPM, 14 notes a signal, under a 5 dB pump left unstripped, see #313 | 3570 | 11 | 2652 |
-  | The same line, medium notes, see #313 | 3530 | 31 | 2401 |
+  | Mono bass line at 175 BPM, 14 notes a signal, under a 5 dB pump, see #313 and #316 | 3570 | 10 | 2789 |
+  | The same line, medium notes | 3529 | 30 | 2430 |
   | A tremolo under a reverb | 1500 | 42 | 270 |
   | A next note 15 dB louder | 1419 | 3 | - |
 
@@ -735,16 +764,38 @@ chord's beating moves the crossing [synthetic].
   see the rule above (#323). The long-note row replaces one read on another version of the
   line, 3038 notes with 44 worse, which this one does not reproduce.
 
-  Dry, no note reads worse than at commit 2d63f2e. Under the pump, 25 long and 25
-  medium notes that commit 2d63f2e read right leave the 15 ms, 19 and 15 of them early
-  [synthetic]. Of these, 21 and 13 lie in signals whose pump read changes: the pump
-  strips on 42 and 7 fewer of the 500 signals, and on 21 and 4 more [synthetic]. The
-  pump read counts beats over the held parts that the first read's knees bound, so a
-  knee that moves changes the parts it counts, see #313 [fact].
+  Dry, no note reads worse than at commit 2d63f2e. Under the pump, 16 long and 22
+  medium notes that commit 2d63f2e read right leave the 15 ms, 11 and 12 of them
+  early; the mean knee error falls from 374.0 to 33.7 ms and from 52.2 to 12.3 ms,
+  and the knees over 150 ms off from 1899 to 148 and from 332 to 35 [synthetic]. Of
+  the notes that leave, 12 and 11 lie in signals whose pump read changes: the pump
+  strips on 11 and 6 fewer of the 500 signals, and on 78 and 20 more [synthetic].
+  The pump read counts beats over the held parts that the first read's knees bound, so
+  a knee that moves changes the parts it counts, see #313 [fact].
+
+  The drift rule of the pump lock, against commit 5c2f206, see #316 [synthetic]:
+
+  | Notes | Strips | Early | Worse | Better | Mean error | Over 150 ms |
+  | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+  | 1.37 to 2.74 s, under the pump | 386 to 474 | 155 to 104 | 7 | 81 | 35.1 to 33.7 ms | 150 to 148 |
+  | 0.34 to 1.37 s, under the pump | 389 to 406 | 232 to 217 | 0 | 11 | 12.6 to 12.4 ms | 36 to 36 |
+  | 1.37 to 2.74 s, 8 dB, list ends 5 ms past the next onset | 283 to 493 | 285 to 123 | 22 | 237 | 33.9 to 20.4 ms | 113 to 82 |
+  | 1.37 to 2.74 s, 12 dB, list ends 5 ms past the next onset | 263 to 498 | 479 to 245 | 63 | 273 | 46.4 to 21.6 ms | 152 to 77 |
+  | 1.37 to 2.74 s, 24 dB | 271 to 498 | 467 to 82 | 228 | 466 | 130.2 to 97.5 ms | 520 to 479 |
+  | Dry | 0 to 0 | unchanged | 0 | 0 | unchanged | unchanged |
+
+  Early counts the knees over 15 ms early, where both commits read a knee; one medium
+  note and 29 notes at 24 dB lose their knee. At 24 dB the late knees rise, those over
+  15 ms from 1021 to 1186 of 3496 and those over 150 ms from 343 to 454. The rest is
+  for the long notes at 5 dB: the worse notes add 1.9 s of error and the better ones
+  remove 6.9 s. The 88 signals that strip now and did not before read a mean error of
+  28.4 ms, against 37.2 ms before. Two of their notes read right before and 0.72 and
+  1.04 s late now; the second reads as late dry [synthetic]. The late share falls from
+  5.2 % to 4.6 % [synthetic].
 - A next note's band rings ahead of its attack, and the 10 ms before the stop can read
   that ring over a fiftieth of the hold, with or without a pump [synthetic]. Then the
   knee takes the next note's corner: on the long dry notes of that bass line, 188 of
-  3570 read over 150 ms late, and on long stripped notes 117 of 2757 [synthetic]. Read
+  3570 read over 150 ms late, and on long stripped notes 138 of 3362 [synthetic]. Read
   as the lowest 10 ms since the first corner, the stop cut the dry ones to 0, but lost
   the note-off of a filter that closes past the band's harmonic before a next note
   that starts at the note-off, on 2 of the 1405 tally runs, 0.57 s early [synthetic].
@@ -877,6 +928,15 @@ chord's beating moves the crossing [synthetic].
   own period, at fold errors of 1.42 and 1.33 dB [synthetic].
 - The shape test can pass a gate. Over 8 phases and 9 to 32 beats, a 12 dB gate
   3 % below the tempo at 55 Hz and 174 BPM strips in 4 of 376 runs [synthetic].
+- A level step can move a duck's line so far that its own run sets it apart from
+  the beat; the drift rule of the `free` lock then leaves it free [fact]. On the
+  mono bass line at 175 BPM under a 5 dB pump, 26 of 500 long-note signals stay
+  unstripped so [synthetic].
+- Over separate notes, each run can be too short to set a tremolo off the beat
+  apart, and the drift rule then strips it as a pump [fact]. A 12 Hz sine 6 dB deep
+  at 128 BPM, over 12 notes of 2.25 beats that start 3 beats apart, strips on 33 of
+  40 signals: 55 of their 330 knees are lost and 20 others read, and the mean knee
+  error of the rest rises from 22.8 to 24.1 ms [synthetic].
 - The depth reads shallow, and the bias depends on the shape: an 18 dB duck
   reads up to 11.8 dB short in the set of Depth bias. On the noiseless chords
   of the 123,840 signals, on the tempo, with releases of 80 ms or more, it
@@ -887,6 +947,12 @@ chord's beating moves the crossing [synthetic].
 - A second sound on the beat, such as a kick in the same stem, can read
   as a beat-locked pump; over fewer than 8 beats it is not stripped
   [synthetic].
+- A note that the first read skips, such as one with no free harmonic, keeps
+  its held part to its list end, across any silence after its note-off
+  [fact]. On the mono bass line at 175 BPM under a 5 dB pump, with medium
+  notes and list ends past the next onset, 94 of 500 signals stay unstripped
+  [synthetic]. On most of them the silent beats put -71 to -184 dB into the curve
+  of the odd or the even beats, which then fails the beat test [synthetic].
 - The search takes the deepest fold, so a second modulation near the tempo
   can take it [fact]. Under a duck on the tempo, a deeper second duck 0.5 to
   2.5 % off took 53 of 64 locks, and a shallower sine, duck or gate took 15
