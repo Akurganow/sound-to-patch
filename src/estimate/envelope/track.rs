@@ -6,7 +6,7 @@ use crate::cast;
 use crate::dsp::{FilterError, LEVEL_HOP, band_magnitude};
 use crate::units::{Hz, Seconds};
 
-/// The hop of every envelope track, the hop of every level reading.
+/// The hop of every envelope track.
 pub const HOP: Seconds = LEVEL_HOP;
 
 /// The count of [`HOP`] frames nearest to `span`: a span that a doc or a

@@ -48,16 +48,16 @@ pub const SPREAD_RUNS: usize = 20;
 /// The fewest renders a spread takes: fewer leave no leave-one-out median
 /// of two distances.
 pub const MIN_RUNS: usize = 3;
-/// The quantile of the pairwise distances, the coverage as a share.
-pub const SPREAD_QUANTILE: f64 = cast::usize_to_f64(COVERAGE_PERCENT) / 100.0;
+/// The quantile of the pairwise distances.
+pub const SPREAD_QUANTILE: f64 = 0.95;
 /// The share of clips of the same sound, in percent, that the tolerance
 /// covers.
 pub const COVERAGE_PERCENT: usize = 95;
 /// The name of the spread statistic, as the spread file records it. It
-/// names the coverage, and a test builds it from [`COVERAGE_PERCENT`].
+/// names [`SPREAD_QUANTILE`] in percent.
 pub const STATISTIC: &str = "p95_pairwise_distance";
 /// The name of the comparison tolerance, as the spread file records it. It
-/// names the coverage, and a test builds it from [`COVERAGE_PERCENT`].
+/// names [`COVERAGE_PERCENT`].
 pub const TOLERANCE: &str = "conformal_95_leave_one_out_median";
 /// A clip starts at its first sample within this many dB of its peak, so
 /// a lead-in of silence or latency does not count.
@@ -1408,8 +1408,9 @@ mod tests {
     }
 
     #[test]
-    fn the_recorded_names_follow_the_coverage() {
-        assert_eq!(STATISTIC, format!("p{COVERAGE_PERCENT}_pairwise_distance"));
+    fn the_recorded_names_follow_the_quantile_and_the_coverage() {
+        let quantile = cast::round_to_usize(SPREAD_QUANTILE * 100.0).unwrap();
+        assert_eq!(STATISTIC, format!("p{quantile}_pairwise_distance"));
         assert_eq!(
             TOLERANCE,
             format!("conformal_{COVERAGE_PERCENT}_leave_one_out_median")

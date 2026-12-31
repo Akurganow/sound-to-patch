@@ -8,12 +8,12 @@ use crate::notes::Note;
 use crate::units::{Decibels, Hz, MidiPitch, Seconds};
 
 use super::knee::{bend, find_knee_against};
+use super::median;
 use super::pump::Pump;
 use super::tail::{TAIL_BAND_PERIODS, TAIL_HOLD_FRAMES, TAIL_HOLD_LAG, TailFit, fit_tail};
 use super::track::{
     HARMONIC_CUTOFF_MAX, HARMONIC_CUTOFF_MIN, HOP, LevelTrack, RMS_PERIODS, frames, rms_window,
 };
-use super::{SPREAD_QUANTILES, median};
 
 /// How little the level may rise after the attack's top.
 ///
@@ -562,8 +562,8 @@ fn rise(track: &LevelTrack, onset: usize, resolution: f64) -> Option<f64> {
 
 /// The top level of an attack from `onset`, in dB: see [`rise`].
 fn attack_top(db: &[f64], onset: usize, resolution: f64) -> Option<f64> {
-    // A tenth of the amplitude.
-    let tenth = 20.0;
+    // The first share of the rise, as a distance in dB.
+    let rise_from = -20.0 * RISE_SHARES.0.log10();
     let least = cast::ceil_to_usize(resolution / HOP.get()).unwrap_or(0);
     let first = onset.max(1);
     let mut lowest = db[..first.min(db.len())]
@@ -575,10 +575,10 @@ fn attack_top(db: &[f64], onset: usize, resolution: f64) -> Option<f64> {
         // which would otherwise read a long note's frames once per frame.
         let low = lowest;
         lowest = lowest.min(db[i]);
-        if low >= db[i] - tenth {
+        if low >= db[i] - rise_from {
             return None;
         }
-        let start = (0..i).rev().find(|&j| db[j] < db[i] - tenth)?;
+        let start = (0..i).rev().find(|&j| db[j] < db[i] - rise_from)?;
         let ahead = db[i..=(i + (i - start).max(least)).min(db.len() - 1)]
             .iter()
             .copied()
@@ -634,8 +634,7 @@ fn ripple(values: &[f64]) -> Option<f64> {
     let b = fit_line(&points).map_or(0.0, |(slope, _)| slope);
     let mut rest: Vec<f64> = points.iter().map(|&(x, y)| y - b * x).collect();
     rest.sort_by(f64::total_cmp);
-    let (low, high) = SPREAD_QUANTILES;
-    Some(quantile(&rest, high)? - quantile(&rest, low)?)
+    Some(quantile(&rest, 0.9)? - quantile(&rest, 0.1)?)
 }
 
 #[cfg(test)]

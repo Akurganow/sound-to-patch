@@ -104,8 +104,8 @@ pub const HARMONIC_DIP: Decibels = Decibels::from_const(22.0);
 /// One period reads a periodic tone steady. Two periods smooth the dip of
 /// a tremolo at A1 away, and a window between the two ripples.
 pub const RISE_WINDOW: Seconds = Seconds::from_const(0.004);
-/// The step between envelope readings of the rise test, the hop of every
-/// level reading.
+/// The step between envelope readings of the rise test, the hop of the
+/// envelope tracks.
 pub const RISE_STEP: Seconds = LEVEL_HOP;
 /// The share of the loudest envelope reading a rise starts below, and the
 /// share it ends above: the shares of every rise.

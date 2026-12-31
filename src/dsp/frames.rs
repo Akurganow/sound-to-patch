@@ -16,8 +16,8 @@ pub const ACTIVE_GATE_DB: Decibels = Decibels::from_const(40.0);
 /// and the rise test of the cleanup all read it.
 pub const RISE_SHARES: (f64, f64) = (0.1, 0.9);
 
-/// The hop of every level reading: the envelope tracks and the rise test
-/// of the cleanup read the level on this grid.
+/// The hop of an envelope reading: the envelope tracks and the rise test of
+/// the cleanup read the level on this grid.
 pub const LEVEL_HOP: Seconds = Seconds::from_const(0.001);
 
 /// The fewest active frames a statistic over frames needs; with fewer it
