@@ -3,11 +3,18 @@
 
 use crate::audio::SampleRate;
 use crate::cast;
-use crate::dsp::{FilterError, band_magnitude};
+use crate::dsp::{FilterError, LEVEL_HOP, band_magnitude};
 use crate::units::{Hz, Seconds};
 
 /// The hop of every envelope track.
-pub const HOP: Seconds = Seconds::from_const(0.001);
+pub const HOP: Seconds = LEVEL_HOP;
+
+/// The count of [`HOP`] frames nearest to `span`: a span that a doc or a
+/// convention gives in milliseconds, as a frame count of the tracks.
+pub(super) const fn frames(span: Seconds) -> usize {
+    cast::count_from_const(span.get() / HOP.get())
+}
+
 /// The RMS window of a note spans this many periods of its fundamental.
 ///
 /// A whole number of periods of a periodic wave leaves no ripple, and one

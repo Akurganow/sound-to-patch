@@ -25,7 +25,7 @@ pub const REGISTER_WINDOW: Decibels = Decibels::from_const(20.0);
 /// How far below the reference level a probe note's median frame may lie
 /// and still count as a hold candidate. Half the register window, so bleed
 /// near -20 dB in a rest does not widen the range.
-pub const HOLD_WINDOW: Decibels = Decibels::from_const(10.0);
+pub const HOLD_WINDOW: Decibels = Decibels::from_const(REGISTER_WINDOW.get() / 2.0);
 /// The percentile of the voiced frames' levels that serves as the
 /// reference level. A short loud transient does not move it.
 pub const REFERENCE_PERCENTILE: f64 = 95.0;

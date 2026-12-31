@@ -3,7 +3,7 @@
 
 use crate::audio::SampleRate;
 use crate::cast;
-use crate::dsp::{FilterError, fit_line, quantile};
+use crate::dsp::{FilterError, RISE_SHARES, fit_line, quantile};
 use crate::notes::Note;
 use crate::units::{Decibels, Hz, MidiPitch, Seconds};
 
@@ -12,7 +12,7 @@ use super::median;
 use super::pump::Pump;
 use super::tail::{TAIL_BAND_PERIODS, TAIL_HOLD_FRAMES, TAIL_HOLD_LAG, TailFit, fit_tail};
 use super::track::{
-    HARMONIC_CUTOFF_MAX, HARMONIC_CUTOFF_MIN, HOP, LevelTrack, RMS_PERIODS, rms_window,
+    HARMONIC_CUTOFF_MAX, HARMONIC_CUTOFF_MIN, HOP, LevelTrack, RMS_PERIODS, frames, rms_window,
 };
 
 /// How little the level may rise after the attack's top.
@@ -27,8 +27,9 @@ use super::track::{
 /// 2 to 3 dB over 600 ms, the rise to 90 % of the peak read 400 to 525 ms.
 pub const ATTACK_TOP: Decibels = Decibels::from_const(1.0);
 /// A linear ramp spends 80 % of its time between 10 % and 90 % of its
-/// peak, so the 10-90 % rise times 1.25 is the full attack.
-pub const RAMP_FACTOR: f64 = 1.25;
+/// peak, so the 10-90 % rise times 1.25 is the full attack: one over the
+/// gap between the [`RISE_SHARES`].
+pub const RAMP_FACTOR: f64 = 1.0 / (RISE_SHARES.1 - RISE_SHARES.0);
 /// A rise shorter than this many RMS windows cannot be told from a
 /// shorter one: the attack is an upper bound.
 ///
@@ -100,7 +101,7 @@ pub const FREE_GAP: Hz = Hz::from_const(30.0);
 /// 1.033 s.
 pub const PROXY_HARMONICS: u32 = 3;
 /// The level before a knee reads this many frames, 50 ms.
-const LEVEL_FRAMES: usize = 50;
+const LEVEL_FRAMES: usize = frames(Seconds::from_const(0.05));
 
 /// The envelope of one note.
 #[derive(Clone, Debug, PartialEq)]
@@ -551,17 +552,18 @@ fn rise(track: &LevelTrack, onset: usize, resolution: f64) -> Option<f64> {
     let db = track.db();
     let peak = attack_top(db, onset, resolution)?;
     let amp: Vec<f64> = db.iter().map(|d| 10f64.powf((d - peak) / 20.0)).collect();
-    let up = (onset.max(1)..amp.len()).find(|&i| amp[i] >= 0.9)?;
-    let t90 = between(&amp, up, 0.9);
-    let low = (0..up).rev().find(|&i| amp[i] < 0.1)?;
-    let t10 = between(&amp, low + 1, 0.1);
+    let (from, to) = RISE_SHARES;
+    let up = (onset.max(1)..amp.len()).find(|&i| amp[i] >= to)?;
+    let t90 = between(&amp, up, to);
+    let low = (0..up).rev().find(|&i| amp[i] < from)?;
+    let t10 = between(&amp, low + 1, from);
     Some((t90 - t10) * HOP.get())
 }
 
 /// The top level of an attack from `onset`, in dB: see [`rise`].
 fn attack_top(db: &[f64], onset: usize, resolution: f64) -> Option<f64> {
-    // A tenth of the amplitude.
-    let tenth = 20.0;
+    // The first share of the rise, as a distance in dB.
+    let rise_from = -20.0 * RISE_SHARES.0.log10();
     let least = cast::ceil_to_usize(resolution / HOP.get()).unwrap_or(0);
     let first = onset.max(1);
     let mut lowest = db[..first.min(db.len())]
@@ -573,10 +575,10 @@ fn attack_top(db: &[f64], onset: usize, resolution: f64) -> Option<f64> {
         // which would otherwise read a long note's frames once per frame.
         let low = lowest;
         lowest = lowest.min(db[i]);
-        if low >= db[i] - tenth {
+        if low >= db[i] - rise_from {
             return None;
         }
-        let start = (0..i).rev().find(|&j| db[j] < db[i] - tenth)?;
+        let start = (0..i).rev().find(|&j| db[j] < db[i] - rise_from)?;
         let ahead = db[i..=(i + (i - start).max(least)).min(db.len() - 1)]
             .iter()
             .copied()
